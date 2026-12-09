@@ -146,6 +146,9 @@ def student_dashboard():
         student_name = fee_data.get("student_name", username) if fee_data else username
         my_gate_logs = list(visitors_collection.find({"$or": [{"name": username}, {"name": student_name}]}).sort("_id", -1))
 
+        pw_msg = session.pop("pw_msg", None)
+        pw_type = session.pop("pw_type", None)
+
         return render_template(
             "student_dashboard.html",
             username=username,
@@ -157,7 +160,9 @@ def student_dashboard():
             notices=notices,
             mess_menu=mess_menu,
             attendance_records=attendance_records,
-            my_gate_logs=my_gate_logs
+            my_gate_logs=my_gate_logs,
+            pw_msg=pw_msg,
+            pw_type=pw_type
         )
     return redirect(url_for("portal_login", role_type="student"))
 
@@ -667,13 +672,37 @@ def mark_attendance():
         students = list(users_collection.find({"role": "student"}))
         for student in students:
             username = student["username"]
+            student_name = student.get("student_name") or username
             status = request.form.get(f"status_{username}")
             if status:
                 attendance_collection.update_one(
                     {"student_username": username, "date": date},
-                    {"$set": {"student_name": student.get("student_name", username), "status": status, "marked_by": session.get("username")}},
+                    {"$set": {
+                        "student_name": student_name,
+                        "status": status,
+                        "marked_by": session.get("username")
+                    }},
                     upsert=True
                 )
+
+                # Send safety alert email if student is marked Absent
+                if status == "Absent":
+                    parent = users_collection.find_one({
+                        "role": "parent",
+                        "child_username": username
+                    })
+                    if parent and parent.get("email"):
+                        send_email_async(
+                            to_email=parent["email"],
+                            subject=f"Attendance Alert: {student_name} Marked Absent - HMS",
+                            body=(
+                                f"Hello {parent.get('username', 'Parent')},\n\n"
+                                f"This is an automated safety alert from the Hostel Management System.\n"
+                                f"{student_name} ({username}) was marked ABSENT during hostel roll call on {date}.\n\n"
+                                f"Marked by: Warden {session.get('username')}\n"
+                                "Please contact the hostel warden if this was unexpected."
+                            )
+                        )
     return redirect(url_for("warden_dashboard"))
 
 
@@ -681,25 +710,125 @@ def mark_attendance():
 def log_gate():
     role = session.get("role")
     if role in ["warden", "security"]:
-        name = request.form.get("name")
+        name = (request.form.get("name") or "").strip()
         log_type = request.form.get("log_type")
         purpose = request.form.get("purpose")
         action = request.form.get("action")
+        timestamp = datetime.now().strftime("%d %b %Y, %I:%M %p")
 
         visitors_collection.insert_one({
             "name": name,
             "log_type": log_type,
             "purpose": purpose,
             "action": action,
-            "timestamp": datetime.now().strftime("%d %b %Y, %I:%M %p"),
+            "timestamp": timestamp,
             "warden_username": session.get("username"),
             "logged_by": session.get("username")
         })
+
+        # Email linked parent when a student checks out or checks in at the gate
+        if log_type == "Student" and name:
+            target_username = None
+            clean_lower = name.lower()
+
+            for stu in users_collection.find({"role": "student"}):
+                if clean_lower in (
+                    (stu.get("username") or "").lower(),
+                    (stu.get("student_name") or "").lower()
+                ):
+                    target_username = stu["username"]
+                    break
+
+            if not target_username:
+                for fee in fees_collection.find({}):
+                    if (fee.get("student_name") or "").lower() == clean_lower:
+                        target_username = fee.get("username")
+                        break
+
+            if target_username:
+                parent = users_collection.find_one({
+                    "role": "parent",
+                    "child_username": target_username
+                })
+                if parent and parent.get("email"):
+                    send_email_async(
+                        to_email=parent["email"],
+                        subject=f"Gate Security Alert: {name} ({action}) - HMS",
+                        body=(
+                            f"Hello {parent.get('username', 'Parent')},\n\n"
+                            f"A hostel gate activity was recorded for {name} ({target_username}):\n"
+                            f"Action: {action}\n"
+                            f"Time: {timestamp}\n"
+                            f"Purpose: {purpose}\n"
+                            f"Logged by: {session.get('username')} ({role.capitalize()})\n\n"
+                            "Regards,\nHostel Management System"
+                        )
+                    )
 
         if role == "security":
             return redirect(url_for("security_dashboard"))
     return redirect(url_for("warden_dashboard"))
 
+@app.route("/change-password", methods=["POST"])
+def change_password():
+    if session.get("role") != "student":
+        return redirect(url_for("portal_login", role_type="student"))
+
+    username = session["username"]
+    current_password = request.form.get("current_password") or ""
+    new_password = request.form.get("new_password") or ""
+    confirm_password = request.form.get("confirm_password") or ""
+
+    if not current_password or not new_password or not confirm_password:
+        session["pw_msg"] = "Please fill in all password fields."
+        session["pw_type"] = "error"
+        return redirect(url_for("student_dashboard") + "#account-security")
+
+    if len(new_password) < 6:
+        session["pw_msg"] = "New password must be at least 6 characters long."
+        session["pw_type"] = "error"
+        return redirect(url_for("student_dashboard") + "#account-security")
+
+    if new_password != confirm_password:
+        session["pw_msg"] = "New password and confirmation do not match."
+        session["pw_type"] = "error"
+        return redirect(url_for("student_dashboard") + "#account-security")
+
+    if current_password == new_password:
+        session["pw_msg"] = "New password must be different from your current password."
+        session["pw_type"] = "error"
+        return redirect(url_for("student_dashboard") + "#account-security")
+
+    user = users_collection.find_one({"username": username, "role": "student"})
+    if not user or not bcrypt.checkpw(current_password.encode("utf-8"), user["password"].encode("utf-8")):
+        session["pw_msg"] = "Current password is incorrect."
+        session["pw_type"] = "error"
+        return redirect(url_for("student_dashboard") + "#account-security")
+
+    # Hash and save the new password in MongoDB
+    hashed_password = bcrypt.hashpw(new_password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    users_collection.update_one(
+        {"_id": user["_id"]},
+        {"$set": {"password": hashed_password}}
+    )
+
+    # Send security confirmation email in the background if email is on file
+    if user.get("email"):
+        timestamp = datetime.now().strftime("%d %b %Y, %I:%M %p")
+        send_email_async(
+            to_email=user["email"],
+            subject="Security Alert: Password Changed - Hostel Management System",
+            body=(
+                f"Hello {user.get('student_name') or username},\n\n"
+                f"Your Student Portal password was successfully updated on {timestamp}.\n\n"
+                "If you did not make this change, please contact the Hostel Warden immediately.\n\n"
+                "Regards,\nHostel Management System"
+            )
+        )
+
+    session["pw_msg"] = "Password updated successfully!"
+    session["pw_type"] = "success"
+    return redirect(url_for("student_dashboard") + "#account-security")
 
 @app.route("/logout")
 def logout():
