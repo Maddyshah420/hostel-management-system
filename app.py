@@ -1,5 +1,10 @@
+from bson.objectid import ObjectId
 import os
 from dotenv import load_dotenv
+import smtplib
+import threading
+from email.message import EmailMessage
+
 from flask import Flask, render_template, request, redirect, url_for, session
 from pymongo import MongoClient
 import bcrypt
@@ -13,6 +18,7 @@ app.secret_key = "Appu2007"
 
 # MongoDB Atlas Connection
 client = MongoClient("mongodb+srv://maddyshah462_db_user:ICwAiZVYwV9Orm4K@cluster1.pcve4ja.mongodb.net/")
+# Database & Collections
 db = client["HostelManagementSystem_DB"]
 
 users_collection = db["users"]
@@ -29,13 +35,44 @@ visitors_collection = db["visitors"]
 maintenance_collection = db["maintenance"]
 
 
-# Safe sorting function for mess menu
+# Helper Functions
 def safe_day_sort(x):
     val = x.get("day_no", 1)
     try:
         return int(val)
     except (ValueError, TypeError):
         return 999
+
+
+def send_email(to_email, subject, body):
+    sender = os.getenv("EMAIL_USER")
+    password = os.getenv("EMAIL_PASS")
+
+    if not sender or not password or not to_email:
+        print("Email skipped: missing EMAIL_USER, EMAIL_PASS, or recipient email.")
+        return False
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = sender
+    msg["To"] = to_email
+    msg.set_content(body)
+
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(sender, password)
+            smtp.send_message(msg)
+        print(f"Email sent successfully to {to_email}")
+        return True
+    except Exception as e:
+        print("Email error:", e)
+        return False
+
+
+def send_email_async(to_email, subject, body):
+    """Sends email in the background so your web page doesn't lag."""
+    thread = threading.Thread(target=send_email, args=(to_email, subject, body))
+    thread.start()
 
 
 # 1. Master Admin Login
@@ -270,11 +307,9 @@ def hostel_report():
     if "username" not in session or session.get("role") not in ["warden", "trustee"]:
         return redirect(url_for("home_page"))
 
-    # 1. Fetch Students Joined
     students = list(users_collection.find({"role": "student"}))
     total_students = len(students)
 
-    # 2. Fetch Fees & Calculate Fee Results Step-by-Step
     all_fees = list(fees_collection.find({}))
     total_fee_amount = 0
     total_paid_amount = 0
@@ -292,7 +327,6 @@ def hostel_report():
         else:
             pending_students += 1
 
-    # 3. Fetch Leave Applications & Calculate Status Counts Step-by-Step
     all_leaves = list(leaves_collection.find({}))
     total_leaves = len(all_leaves)
     approved_leaves = 0
@@ -400,6 +434,7 @@ def submit_leave():
         to_date = request.form.get("to_date")
         custom_name = request.form.get("student_name")
         fee_record = fees_collection.find_one({"username": session["username"]})
+
         if custom_name:
             student_name = custom_name
         elif fee_record:
@@ -416,6 +451,25 @@ def submit_leave():
             "parent_status": "Pending",
             "warden_status": "Pending"
         })
+
+        parent = users_collection.find_one({
+            "role": "parent",
+            "child_username": session["username"]
+        })
+        if parent and parent.get("email"):
+            send_email_async(
+                to_email=parent["email"],
+                subject="Action Required: Leave Endorsement - Hostel Management System",
+                body=(
+                    f"Hello {parent.get('username', 'Parent')},\n\n"
+                    f"{student_name} ({session['username']}) has applied for a hostel leave/outpass.\n"
+                    f"From: {from_date}\n"
+                    f"To: {to_date}\n"
+                    f"Reason: {reason}\n\n"
+                    "Please log in to the Parent Portal to endorse or reject this request."
+                )
+            )
+
     return redirect(url_for("student_dashboard"))
 
 
@@ -431,7 +485,31 @@ def parent_action(leave_id, action):
 def warden_action(leave_id, action):
     if session.get("role") == "warden":
         new_status = "Approved" if action == "approve" else "Rejected"
-        leaves_collection.update_one({"_id": ObjectId(leave_id)}, {"$set": {"warden_status": new_status}})
+        leave_doc = leaves_collection.find_one({"_id": ObjectId(leave_id)})
+
+        if leave_doc:
+            leaves_collection.update_one(
+                {"_id": ObjectId(leave_id)},
+                {"$set": {"warden_status": new_status}}
+            )
+
+            student = users_collection.find_one({
+                "role": "student",
+                "username": leave_doc.get("student_username")
+            })
+            if student and student.get("email"):
+                student_name = leave_doc.get("student_name", student.get("username", "Student"))
+                send_email_async(
+                    to_email=student["email"],
+                    subject=f"Leave Request {new_status} - Hostel Management System",
+                    body=(
+                        f"Hello {student_name},\n\n"
+                        f"Your leave request from {leave_doc.get('from_date')} to {leave_doc.get('to_date')} "
+                        f"(Reason: {leave_doc.get('reason')}) has been {new_status} by the Warden.\n\n"
+                        "Regards,\nHostel Management System"
+                    )
+                )
+
     return redirect(url_for("warden_dashboard"))
 
 
