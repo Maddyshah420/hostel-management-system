@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Dashboard | Hostel Management System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: #f4f5f7;
+            color: #1e293b;
+            line-height: 1.55;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Left Dark Navigation Sidebar */
+        .sidebar {
+            width: 250px;
+            background: linear-gradient(180deg, #0b1120 0%, #1e293b 100%);
+            color: #f8fafc;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 24px 18px;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            z-index: 100;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 8px 22px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 20px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #ffffff;
+        }
+
+        .brand-role {
+            font-size: 11px;
+            color: #fbbf24;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            font-weight: 600;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .nav-menu a {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            text-decoration: none;
+            color: #cbd5e1;
+            padding: 10px 12px;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 500;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .nav-menu a:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .nav-menu a svg {
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .nav-menu a:hover svg {
+            color: #fbbf24;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 16px;
+        }
+
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #d97706;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .user-meta strong {
+            display: block;
+            font-size: 13.5px;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .user-meta span {
+            font-size: 11.5px;
+            color: #94a3b8;
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 10px 14px;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+
+        /* Main Workspace Area */
+        .main-content {
+            margin-left: 250px;
+            flex: 1;
+            padding: 28px 34px 50px 34px;
+            max-width: 1320px;
+        }
+
+        /* Blueprint Welcome Banner */
+        .welcome-banner {
+            position: relative;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        }
+
+        .welcome-banner::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 26px 26px;
+            pointer-events: none;
+        }
+
+        .banner-text {
+            position: relative;
+            z-index: 1;
+        }
+
+        .banner-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .welcome-banner h1 {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .welcome-banner p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .mobile-logout {
+            display: none;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* Quick KPI Summary Row */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+            border-top: 3px solid #0f172a;
+        }
+
+        .kpi-card.amber { border-top-color: #d97706; }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 22px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        /* Two-Column Grid Helpers */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1.25fr 1fr;
+            gap: 22px;
+            margin-bottom: 22px;
+        }
+
+        .two-col-equal {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+            margin-bottom: 22px;
+        }
+
+        /* Unified Modern Cards */
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 24px 26px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+            scroll-margin-top: 20px;
+        }
+
+        .two-col .card,
+        .two-col-equal .card {
+            margin-bottom: 0;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+
+        .card-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .card h3 {
+            font-size: 17.5px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .sub-heading {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #334155;
+            margin: 24px 0 12px 0;
+            padding-top: 18px;
+            border-top: 1px dashed #cbd5e1;
+        }
+
+        /* Notice Items */
+        .notice-item {
+            background: #fafaf9;
+            border: 1px solid #e2e8f0;
+            border-left: 4px solid #d97706;
+            padding: 15px 18px;
+            border-radius: 10px;
+            margin-bottom: 12px;
+        }
+
+        .notice-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .notice-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 6px;
+        }
+
+        .notice-title {
+            color: #0f172a;
+            font-size: 15px;
+            font-weight: 700;
+        }
+
+        .notice-date {
+            font-size: 12px;
+            font-weight: 600;
+            color: #64748b;
+            background: #e2e8f0;
+            padding: 2px 9px;
+            border-radius: 999px;
+            white-space: nowrap;
+        }
+
+        .notice-content {
+            color: #475569;
+            font-size: 14px;
+            line-height: 1.55;
+            white-space: pre-line;
+        }
+
+        /* Room Allocation Boxes */
+        .room-details {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .room-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 18px;
+        }
+
+        .room-box span {
+            display: block;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .room-box strong {
+            font-size: 20px;
+            color: #0f172a;
+        }
+
+        /* Forms */
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 14px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 14px;
+            color: #0f172a;
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: #d97706;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            align-self: flex-start;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .btn-green:hover {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 8px 18px rgba(5, 150, 105, 0.25);
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13.5px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 11px 12px;
+            border-bottom: 1.5px solid #e2e8f0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background: #fafaf9;
+        }
+
+        .empty-state {
+            color: #94a3b8;
+            text-align: center;
+            padding: 20px 10px;
+            font-size: 13.5px;
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-red   { background: #fee2e2; color: #991b1b; }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1080px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .two-col, .two-col-equal { grid-template-columns: 1fr; }
+        }
+
+        @media (max-width: 820px) {
+            body { display: block; }
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; padding: 18px 16px 40px 16px; }
+            .mobile-logout { display: inline-flex; width: auto; }
+            .form-row { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">
+                <div class="brand-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Hostel Portal</div>
+                    <div class="brand-role">Student Panel</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li>
+                    <a href="#notices">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                        Notice Board
+                    </a>
+                </li>
+                <li>
+                    <a href="#room">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            <polyline points="9 22 9 12 15 12 15 22"/>
+                        </svg>
+                        Room Allocation
+                    </a>
+                </li>
+                <li>
+                    <a href="#mess">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+                            <path d="M7 2v20"/>
+                            <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/>
+                        </svg>
+                        Mess & Feedback
+                    </a>
+                </li>
+                <li>
+                    <a href="#leave">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        Leave & Outpass
+                    </a>
+                </li>
+                <li>
+                    <a href="#maintenance">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                        Room Maintenance
+                    </a>
+                </li>
+                <li>
+                    <a href="#attendance">
+                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        Attendance & Gate Log
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="avatar">{{ username[0] if username else 'S' }}</div>
+                <div class="user-meta">
+                    <strong>{{ username }}</strong>
+                    <span>Resident Student</span>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Dashboard Content -->
+    <main class="main-content">
+
+        <!-- Welcome Header Banner -->
+        <div class="welcome-banner">
+            <div class="banner-text">
+                <span class="banner-badge">Shri Madhukant Amulakh Hostel</span>
+                <h1>Welcome back, {{ username }}</h1>
+                <p>Manage your room details, leave requests, maintenance tickets, mess menu, and campus activity.</p>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn mobile-logout">Logout</a>
+        </div>
+
+        <!-- Quick KPI Summary Cards -->
+        <div class="kpi-grid">
+            <div class="kpi-card amber">
+                <div class="kpi-label">Assigned Room</div>
+                <div class="kpi-value">{{ allocation.room_no if allocation else 'Unassigned' }}</div>
+                <div class="kpi-sub">{{ 'Bed ' ~ allocation.bed_no if allocation else 'Contact Warden' }}</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Active Notices</div>
+                <div class="kpi-value">{{ notices|length }}</div>
+                <div class="kpi-sub">Campus announcements</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Leave Requests</div>
+                <div class="kpi-value">{{ leaves|length }}</div>
+                <div class="kpi-sub">Submitted outpasses</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Repair Tickets</div>
+                <div class="kpi-value">{{ maintenance_requests|length }}</div>
+                <div class="kpi-sub">Maintenance logs</div>
+            </div>
+        </div>
+
+        <!-- Row 1: Notice Board + Room Allocation -->
+        <div class="two-col">
+            <!-- Notice Board Card -->
+            <section id="notices" class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                                <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                            </svg>
+                        </div>
+                        <h3>Notice Board</h3>
+                    </div>
+                </div>
+
+                <div>
+                    {% for notice in notices %}
+                    <div class="notice-item">
+                        <div class="notice-header">
+                            <h4 class="notice-title">{{ notice.title }}</h4>
+                            <span class="notice-date">{{ notice.date }}</span>
+                        </div>
+                        <p class="notice-content">{{ notice.content }}</p>
+                    </div>
+                    {% else %}
+                    <p class="empty-state">No new notices at this time.</p>
+                    {% endfor %}
+                </div>
+            </section>
+
+            <!-- Room Details Card -->
+            <section id="room" class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                                <polyline points="9 22 9 12 15 12 15 22"/>
+                            </svg>
+                        </div>
+                        <h3>My Room Allocation</h3>
+                    </div>
+                </div>
+
+                {% if allocation %}
+                <div class="room-details">
+                    <div class="room-box">
+                        <span>Room Number</span>
+                        <strong>{{ allocation.room_no }}</strong>
+                    </div>
+                    <div class="room-box">
+                        <span>Bed Number</span>
+                        <strong>{{ allocation.bed_no }}</strong>
+                    </div>
+                </div>
+                {% else %}
+                <p class="empty-state">No room allocated yet. Please contact the warden.</p>
+                {% endif %}
+            </section>
+        </div>
+
+        <!-- Row 2: Mess Menu + Mess Feedback -->
+        <div id="mess" class="two-col">
+            <!-- Weekly Mess Menu Card -->
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+                                <path d="M7 2v20"/>
+                                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/>
+                            </svg>
+                        </div>
+                        <h3>Weekly Mess Menu</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Day</th>
+                                <th>Breakfast</th>
+                                <th>Lunch</th>
+                                <th>Dinner</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for menu in mess_menu %}
+                            <tr>
+                                <td><strong>{{ menu.day_name }}</strong></td>
+                                <td>{{ menu.breakfast }}</td>
+                                <td>-</td>
+                                <td>{{ menu.meal }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="empty-state">Mess menu not uploaded yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Submit Mess Feedback Card -->
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                        </div>
+                        <h3>Submit Mess Feedback</h3>
+                    </div>
+                </div>
+
+                <form action="{{ url_for('submit_mess_feedback') }}" method="POST" class="form-stack">
+                    <div>
+                        <label>Meal Rating</label>
+                        <select name="rating" required>
+                            <option value="" disabled selected>Select Rating (1 to 5 Stars)</option>
+                            <option value="5">★★★★★ (5 - Excellent)</option>
+                            <option value="4">★★★★☆ (4 - Good)</option>
+                            <option value="3">★★★☆☆ (3 - Average)</option>
+                            <option value="2">★★☆☆☆ (2 - Poor)</option>
+                            <option value="1">★☆☆☆☆ (1 - Very Bad)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Comments & Suggestions</label>
+                        <textarea name="comments" placeholder="Write your comments or suggestions about the food..." rows="4" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-green">Submit Feedback</button>
+                </form>
+            </section>
+        </div>
+
+        <!-- Leave / Outpass Card -->
+        <section id="leave" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </div>
+                    <h3>Apply for Leave / Outpass</h3>
+                </div>
+            </div>
+
+            <form action="{{ url_for('submit_leave') }}" method="POST" class="form-stack">
+                <div>
+                    <label>Reason for Leave</label>
+                    <textarea name="reason" placeholder="Enter reason (e.g., Going home for the weekend)" rows="2" required></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div>
+                        <label>From Date</label>
+                        <input type="date" name="from_date" required>
+                    </div>
+                    <div>
+                        <label>To Date</label>
+                        <input type="date" name="to_date" required>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn">Submit Leave Request</button>
+            </form>
+
+            <h4 class="sub-heading">My Leave History</h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Reason</th>
+                            <th>Dates</th>
+                            <th>Parent Status</th>
+                            <th>Warden Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in leaves %}
+                        <tr>
+                            <td>{{ leave.reason }}</td>
+                            <td>{{ leave.from_date }} to {{ leave.to_date }}</td>
+                            <td>
+                                <span class="badge {% if leave.parent_status == 'Endorsed' %}badge-green{% elif leave.parent_status == 'Rejected' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {{ leave.parent_status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if leave.warden_status == 'Approved' %}badge-green{% elif leave.warden_status == 'Rejected' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {{ leave.warden_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty-state">No leave applications submitted yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Hostel Maintenance Request Card -->
+        <section id="maintenance" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </div>
+                    <h3>Hostel Room Maintenance Request</h3>
+                </div>
+            </div>
+
+            <form action="{{ url_for('submit_maintenance') }}" method="POST" class="form-stack">
+                <div class="form-row">
+                    <div>
+                        <label>Issue Category</label>
+                        <select name="issue_type" required>
+                            <option value="" disabled selected>Select Category</option>
+                            <option value="Plumbing">Plumbing (Leakage, Tap, Washroom)</option>
+                            <option value="Electrical">Electrical (Light, Fan, Switch)</option>
+                            <option value="Furniture">Furniture (Bed, Study Table, Chair)</option>
+                            <option value="Wi-Fi / LAN">Wi-Fi / Internet Connection</option>
+                            <option value="Cleaning">Room Cleaning / Pest Control</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Room Number</label>
+                        <input type="text" name="room_no" value="{{ allocation.room_no if allocation else '' }}" placeholder="e.g., 306-A" required>
+                    </div>
+                </div>
+
+                <div>
+                    <label>Issue Description</label>
+                    <textarea name="description" placeholder="Describe the problem in detail..." rows="2" required></textarea>
+                </div>
+
+                <button type="submit" class="btn">Submit Ticket</button>
+            </form>
+
+            <h4 class="sub-heading">My Maintenance History</h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Room</th>
+                            <th>Category & Description</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in maintenance_requests %}
+                        <tr>
+                            <td>{{ req.date }}</td>
+                            <td><strong>{{ req.room_no }}</strong></td>
+                            <td><strong>{{ req.issue_type }}:</strong> {{ req.description }}</td>
+                            <td>
+                                <span class="badge {% if req.status == 'Resolved' %}badge-green{% elif req.status == 'In Progress' %}badge-amber{% else %}badge-red{% endif %}">
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty-state">No maintenance requests submitted yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Row 3: Attendance History + Gate Movement History -->
+        <div id="attendance" class="two-col-equal">
+            <!-- Attendance History -->
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                                <line x1="16" y1="2" x2="16" y2="6"/>
+                                <line x1="8" y1="2" x2="8" y2="6"/>
+                                <line x1="3" y1="10" x2="21" y2="10"/>
+                            </svg>
+                        </div>
+                        <h3>My Attendance History</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for record in attendance_records %}
+                            <tr>
+                                <td>{{ record.date }}</td>
+                                <td>
+                                    <span class="badge {% if record.status == 'Present' %}badge-green{% else %}badge-red{% endif %}">
+                                        {{ record.status }}
+                                    </span>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="2" class="empty-state">No attendance records found yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <!-- Gate Movement History Card -->
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                            </svg>
+                        </div>
+                        <h3>My Gate Movement History</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Timestamp</th>
+                                <th>Action</th>
+                                <th>Purpose / Details</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in my_gate_logs %}
+                            <tr>
+                                <td>{{ log.timestamp }}</td>
+                                <td>
+                                    <span class="badge {% if 'Check-Out' in log.action %}badge-red{% else %}badge-green{% endif %}">
+                                        {{ log.action }}
+                                    </span>
+                                </td>
+                                <td>{{ log.purpose }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="empty-state">No gate movement records found.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+    </main>
+
+</body>
+</html>

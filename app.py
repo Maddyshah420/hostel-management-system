@@ -1,0 +1,593 @@
+import os
+from dotenv import load_dotenv
+from flask import Flask, render_template, request, redirect, url_for, session
+from pymongo import MongoClient
+import bcrypt
+from bson.objectid import ObjectId
+from datetime import datetime
+
+load_dotenv()
+
+app = Flask(import_name=__name__)
+app.secret_key = "Appu2007"
+
+# MongoDB Atlas Connection
+client = MongoClient("mongodb+srv://maddyshah462_db_user:ICwAiZVYwV9Orm4K@cluster1.pcve4ja.mongodb.net/")
+db = client["HostelManagementSystem_DB"]
+
+users_collection = db["users"]
+fees_collection = db["fees"]
+leaves_collection = db["leaves"]
+complaints_collection = db["complaints"]
+allocations_collection = db["allocations"]
+notices_collection = db["notices"]
+rooms_collection = db["rooms"]
+mess_menu_collection = db["mess_menu"]
+mess_feedback_collection = db["mess_feedback"]
+attendance_collection = db["attendance"]
+visitors_collection = db["visitors"]
+maintenance_collection = db["maintenance"]
+
+
+# Safe sorting function for mess menu
+def safe_day_sort(x):
+    val = x.get("day_no", 1)
+    try:
+        return int(val)
+    except (ValueError, TypeError):
+        return 999
+
+
+# 1. Master Admin Login
+@app.route("/", methods=["GET", "POST"])
+def master_login():
+    error = None
+    if request.method == "POST":
+        username_input = request.form.get("username")
+        password_input = request.form.get("password")
+
+        user = users_collection.find_one({"username": username_input, "role": "admin"})
+
+        if user and bcrypt.checkpw(password_input.encode("utf-8"), user["password"].encode("utf-8")):
+            session["master_logged_in"] = True
+            return redirect(url_for("home_page"))
+        else:
+            error = "Invalid Master Username or Password"
+
+    return render_template("Master_Login.html", error=error)
+
+
+# 2. Master Home Page
+@app.route("/home")
+def home_page():
+    if not session.get("master_logged_in"):
+        return redirect(url_for("master_login"))
+    return render_template("Master.html")
+
+
+# 3. Dynamic Portal Login
+@app.route("/login/<role_type>", methods=["GET", "POST"])
+def portal_login(role_type):
+    if not session.get("master_logged_in"):
+        return redirect(url_for("master_login"))
+
+    valid_roles = ["student", "parent", "warden", "trustee", "mess", "security"]
+    if role_type not in valid_roles:
+        return redirect(url_for("home_page"))
+
+    error = None
+    if request.method == "POST":
+        username_input = request.form.get("username")
+        password_input = request.form.get("password")
+
+        user = users_collection.find_one({"username": username_input, "role": role_type})
+
+        if user and bcrypt.checkpw(password_input.encode("utf-8"), user["password"].encode("utf-8")):
+            session["username"] = user["username"]
+            session["role"] = user["role"]
+            return redirect(url_for(f"{role_type}_dashboard"))
+        else:
+            error = f"Invalid credentials for {role_type.capitalize()} Portal."
+
+    return render_template("login.html", role=role_type.capitalize(), error=error)
+
+
+# 4. Role Dashboards
+@app.route("/student-dashboard")
+def student_dashboard():
+    if session.get("role") == "student":
+        username = session["username"]
+        fee_data = fees_collection.find_one({"username": username})
+        leaves = list(leaves_collection.find({"student_username": username}))
+        complaints = list(complaints_collection.find({"student_username": username}))
+        maintenance_requests = list(maintenance_collection.find({"student_username": username}).sort("_id", -1))
+        allocation = allocations_collection.find_one({"username": username})
+        notices = list(notices_collection.find({}).sort("_id", -1))
+        mess_menu = sorted(list(mess_menu_collection.find({})), key=safe_day_sort)
+        attendance_records = list(attendance_collection.find({"student_username": username}).sort("date", -1))
+
+        student_name = fee_data.get("student_name", username) if fee_data else username
+        my_gate_logs = list(visitors_collection.find({"$or": [{"name": username}, {"name": student_name}]}).sort("_id", -1))
+
+        return render_template(
+            "student_dashboard.html",
+            username=username,
+            fee_data=fee_data,
+            leaves=leaves,
+            complaints=complaints,
+            maintenance_requests=maintenance_requests,
+            allocation=allocation,
+            notices=notices,
+            mess_menu=mess_menu,
+            attendance_records=attendance_records,
+            my_gate_logs=my_gate_logs
+        )
+    return redirect(url_for("portal_login", role_type="student"))
+
+
+@app.route("/parent-dashboard")
+def parent_dashboard():
+    if session.get("role") == "parent":
+        parent_username = session["username"]
+        parent_user = users_collection.find_one({"username": parent_username})
+        target_student = parent_user.get("child_username", "student1") if parent_user else "student1"
+
+        fee_data = fees_collection.find_one({"username": target_student})
+        allocation = allocations_collection.find_one({"username": target_student})
+        leaves = list(leaves_collection.find({"student_username": target_student}))
+        attendance_records = list(attendance_collection.find({"student_username": target_student}).sort("date", -1))
+
+        return render_template(
+            "parent_dashboard.html",
+            username=parent_username,
+            target_student=target_student,
+            fee_data=fee_data,
+            allocation=allocation,
+            leaves=leaves,
+            attendance_records=attendance_records
+        )
+    return redirect(url_for("portal_login", role_type="parent"))
+
+
+@app.route("/warden-dashboard")
+def warden_dashboard():
+    if session.get("role") == "warden":
+        rooms = list(rooms_collection.find({}))
+        room_data = []
+        for room in rooms:
+            room_no = str(room.get("room_number") or room.get("room_no"))
+            capacity = int(room.get("capacity", 0))
+            allocations_in_room = list(allocations_collection.find({"room_no": room_no}))
+            occupants_list = [f"{alloc.get('username')} (Bed {alloc.get('bed_no', 'N/A')})" for alloc in allocations_in_room]
+            current_occupants = len(allocations_in_room)
+            vacancy = max(0, capacity - current_occupants)
+            room_data.append({
+                "room_number": room_no,
+                "capacity": capacity,
+                "occupants": current_occupants,
+                "vacancy": vacancy,
+                "occupants_list": occupants_list
+            })
+
+        all_leaves = list(leaves_collection.find({}))
+        all_complaints = list(complaints_collection.find({}))
+        all_maintenance = list(maintenance_collection.find({}).sort("_id", -1))
+        all_allocations = list(allocations_collection.find({}))
+        all_notices = list(notices_collection.find({}).sort("_id", -1))
+        all_mess_menu = sorted(list(mess_menu_collection.find({})), key=safe_day_sort)
+        all_feedback = list(mess_feedback_collection.find({}))
+        all_fees = list(fees_collection.find({}))
+        students = list(users_collection.find({"role": "student"}))
+        attendance_logs = list(attendance_collection.find({}).sort("date", -1))
+        all_visitors = list(visitors_collection.find({}).sort("_id", -1))
+
+        return render_template(
+            "warden_dashboard.html",
+            username=session["username"],
+            all_leaves=all_leaves,
+            all_complaints=all_complaints,
+            all_maintenance=all_maintenance,
+            all_allocations=all_allocations,
+            rooms=room_data,
+            all_notices=all_notices,
+            all_mess_menu=all_mess_menu,
+            all_feedback=all_feedback,
+            all_fees=all_fees,
+            students=students,
+            attendance_logs=attendance_logs,
+            all_visitors=all_visitors
+        )
+
+    return redirect(url_for("portal_login", role_type="warden"))
+
+
+@app.route("/trustee-dashboard")
+def trustee_dashboard():
+    if session.get("role") == "trustee":
+        all_fees = list(fees_collection.find({}))
+        wardens = list(users_collection.find({"role": "warden"}))
+
+        rooms = list(rooms_collection.find({}))
+        room_data = []
+        for room in rooms:
+            room_no = str(room.get("room_number") or room.get("room_no"))
+            capacity = int(room.get("capacity", 0))
+            allocations_in_room = list(allocations_collection.find({"room_no": room_no}))
+            occupants_list = [f"{alloc.get('username')} (Bed {alloc.get('bed_no', 'N/A')})" for alloc in allocations_in_room]
+            current_occupants = len(allocations_in_room)
+            vacancy = max(0, capacity - current_occupants)
+            room_data.append({
+                "room_number": room_no,
+                "capacity": capacity,
+                "occupants": current_occupants,
+                "vacancy": vacancy,
+                "occupants_list": occupants_list
+            })
+
+        attendance_logs = list(attendance_collection.find({}).sort("date", -1))
+
+        return render_template(
+            "trustee_dashboard.html",
+            username=session["username"],
+            all_fees=all_fees,
+            rooms=room_data,
+            attendance_logs=attendance_logs,
+            wardens=wardens
+        )
+
+    return redirect(url_for("portal_login", role_type="trustee"))
+
+
+@app.route("/mess-dashboard")
+def mess_dashboard():
+    if session.get("role") == "mess":
+        mess_menu = sorted(list(mess_menu_collection.find({})), key=safe_day_sort)
+        all_feedback = list(mess_feedback_collection.find({}))
+        return render_template(
+            "mess_dashboard.html",
+            username=session["username"],
+            mess_menu=mess_menu,
+            all_feedback=all_feedback
+        )
+    return redirect(url_for("portal_login", role_type="mess"))
+
+
+@app.route("/security-dashboard")
+def security_dashboard():
+    if session.get("role") == "security":
+        all_visitors = list(visitors_collection.find({}).sort("_id", -1))
+        return render_template(
+            "security_dashboard.html",
+            username=session["username"],
+            all_visitors=all_visitors
+        )
+    return redirect(url_for("portal_login", role_type="security"))
+
+
+# 5. Institutional Hostel Summary Report (Warden & Trustee)
+@app.route("/hostel-report")
+def hostel_report():
+    if "username" not in session or session.get("role") not in ["warden", "trustee"]:
+        return redirect(url_for("home_page"))
+
+    # 1. Fetch Students Joined
+    students = list(users_collection.find({"role": "student"}))
+    total_students = len(students)
+
+    # 2. Fetch Fees & Calculate Fee Results Step-by-Step
+    all_fees = list(fees_collection.find({}))
+    total_fee_amount = 0
+    total_paid_amount = 0
+    total_due_amount = 0
+    paid_students = 0
+    pending_students = 0
+
+    for fee in all_fees:
+        total_fee_amount += int(fee.get("total_fee", 0))
+        total_paid_amount += int(fee.get("paid_fee", 0))
+        total_due_amount += int(fee.get("due_fee", 0))
+
+        if fee.get("status") == "Paid":
+            paid_students += 1
+        else:
+            pending_students += 1
+
+    # 3. Fetch Leave Applications & Calculate Status Counts Step-by-Step
+    all_leaves = list(leaves_collection.find({}))
+    total_leaves = len(all_leaves)
+    approved_leaves = 0
+    pending_leaves = 0
+    rejected_leaves = 0
+
+    for leave in all_leaves:
+        p_status = leave.get("parent_status", "Pending")
+        w_status = leave.get("warden_status", "Pending")
+
+        if w_status == "Approved":
+            approved_leaves += 1
+        elif p_status == "Rejected" or w_status == "Rejected":
+            rejected_leaves += 1
+        else:
+            pending_leaves += 1
+
+    report_date = datetime.now().strftime("%d %B %Y, %I:%M %p")
+
+    return render_template(
+        "hostel_report.html",
+        username=session.get("username"),
+        role=session.get("role"),
+        report_date=report_date,
+        students=students,
+        total_students=total_students,
+        all_fees=all_fees,
+        total_fee_amount=total_fee_amount,
+        total_paid_amount=total_paid_amount,
+        total_due_amount=total_due_amount,
+        paid_students=paid_students,
+        pending_students=pending_students,
+        all_leaves=all_leaves,
+        total_leaves=total_leaves,
+        approved_leaves=approved_leaves,
+        pending_leaves=pending_leaves,
+        rejected_leaves=rejected_leaves
+    )
+
+
+# 6. Action Routes
+@app.route("/warden/post-notice", methods=["POST"])
+def post_notice():
+    if session.get("role") == "warden":
+        title = request.form.get("title")
+        content = request.form.get("content")
+        if title and content:
+            notices_collection.insert_one({
+                "title": title,
+                "content": content,
+                "date": datetime.now().strftime("%d %b %Y, %I:%M %p"),
+                "warden_username": session.get("username")
+            })
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/warden/delete-notice/<notice_id>", methods=["POST"])
+def delete_notice(notice_id):
+    if session.get("role") == "warden":
+        notices_collection.delete_one({"_id": ObjectId(notice_id)})
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/warden/update-mess", methods=["POST"])
+def update_mess_menu():
+    if session.get("role") in ["warden", "mess"]:
+        day_no = request.form.get("day_no")
+        day_name = request.form.get("day_name")
+        breakfast = request.form.get("breakfast")
+        meal = request.form.get("meal")
+        if day_no:
+            mess_menu_collection.update_one(
+                {"day_no": str(day_no)},
+                {"$set": {"day_name": day_name, "breakfast": breakfast, "meal": meal}},
+                upsert=True
+            )
+        return redirect(url_for(f"{session.get('role')}_dashboard"))
+    return redirect(url_for("master_login"))
+
+
+@app.route("/submit-mess-feedback", methods=["POST"])
+def submit_mess_feedback():
+    if session.get("role") == "student":
+        rating = request.form.get("rating")
+        comments = request.form.get("comments")
+        username = session["username"]
+        fee_record = fees_collection.find_one({"username": username})
+        student_name = fee_record["student_name"] if fee_record else username
+
+        mess_feedback_collection.insert_one({
+            "student_username": username,
+            "student_name": student_name,
+            "rating": rating,
+            "comments": comments,
+            "date": datetime.now().strftime("%d %b %Y, %I:%M %p")
+        })
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/submit-leave", methods=["POST"])
+def submit_leave():
+    if session.get("role") == "student":
+        reason = request.form.get("reason")
+        from_date = request.form.get("from_date")
+        to_date = request.form.get("to_date")
+        custom_name = request.form.get("student_name")
+        fee_record = fees_collection.find_one({"username": session["username"]})
+        if custom_name:
+            student_name = custom_name
+        elif fee_record:
+            student_name = fee_record.get("student_name", session["username"])
+        else:
+            student_name = session["username"]
+
+        leaves_collection.insert_one({
+            "student_username": session["username"],
+            "student_name": student_name,
+            "reason": reason,
+            "from_date": from_date,
+            "to_date": to_date,
+            "parent_status": "Pending",
+            "warden_status": "Pending"
+        })
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/parent-action/<leave_id>/<action>", methods=["POST"])
+def parent_action(leave_id, action):
+    if session.get("role") == "parent":
+        new_status = "Endorsed" if action == "endorse" else "Rejected"
+        leaves_collection.update_one({"_id": ObjectId(leave_id)}, {"$set": {"parent_status": new_status}})
+    return redirect(url_for("parent_dashboard"))
+
+
+@app.route("/warden-action/<leave_id>/<action>", methods=["POST"])
+def warden_action(leave_id, action):
+    if session.get("role") == "warden":
+        new_status = "Approved" if action == "approve" else "Rejected"
+        leaves_collection.update_one({"_id": ObjectId(leave_id)}, {"$set": {"warden_status": new_status}})
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/submit-complaint", methods=["POST"])
+def submit_complaint():
+    if session.get("role") == "student":
+        category = request.form.get("category")
+        description = request.form.get("description")
+        custom_name = request.form.get("student_name")
+        fee_record = fees_collection.find_one({"username": session["username"]})
+        if custom_name:
+            student_name = custom_name
+        elif fee_record:
+            student_name = fee_record.get("student_name", session["username"])
+        else:
+            student_name = session["username"]
+
+        complaints_collection.insert_one({
+            "student_username": session["username"],
+            "student_name": student_name,
+            "category": category,
+            "description": description,
+            "status": "Pending"
+        })
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/warden-complaint-action/<complaint_id>/<action>", methods=["POST"])
+def warden_complaint_action(complaint_id, action):
+    if session.get("role") == "warden":
+        new_status = "Resolved" if action == "resolve" else "In Progress"
+        complaints_collection.update_one({"_id": ObjectId(complaint_id)}, {"$set": {"status": new_status}})
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/submit-maintenance", methods=["POST"])
+def submit_maintenance():
+    if session.get("role") == "student":
+        issue_type = request.form.get("issue_type")
+        room_no = request.form.get("room_no")
+        description = request.form.get("description")
+        username = session["username"]
+        fee_record = fees_collection.find_one({"username": username})
+        student_name = fee_record["student_name"] if fee_record else username
+
+        maintenance_collection.insert_one({
+            "student_username": username,
+            "student_name": student_name,
+            "room_no": room_no,
+            "issue_type": issue_type,
+            "description": description,
+            "status": "Pending",
+            "date": datetime.now().strftime("%d %b %Y, %I:%M %p")
+        })
+    return redirect(url_for("student_dashboard"))
+
+
+@app.route("/warden-maintenance-action/<maintenance_id>/<action>", methods=["POST"])
+def warden_maintenance_action(maintenance_id, action):
+    if session.get("role") == "warden":
+        new_status = "Resolved" if action == "resolve" else "In Progress"
+        maintenance_collection.update_one(
+            {"_id": ObjectId(maintenance_id)},
+            {"$set": {"status": new_status, "handled_by": session.get("username")}}
+        )
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/allocate-room", methods=["POST"])
+def allocate_room():
+    if session.get("role") != "warden":
+        return redirect(url_for("portal_login", role_type="warden"))
+
+    username = request.form.get("username")
+    room_no = request.form.get("room_no").strip()
+    bed_no = request.form.get("bed_no").strip().upper()
+
+    room = rooms_collection.find_one({"$or": [{"room_number": room_no}, {"room_no": room_no}]})
+    if room:
+        capacity = int(room.get("capacity", 0))
+        current_occupants = allocations_collection.count_documents({"room_no": room_no})
+        existing_allocation = allocations_collection.find_one({"username": username})
+
+        if current_occupants < capacity or existing_allocation:
+            if existing_allocation:
+                allocations_collection.update_one({"username": username}, {"$set": {"room_no": room_no, "bed_no": bed_no}})
+            else:
+                allocations_collection.insert_one({"username": username, "room_no": room_no, "bed_no": bed_no})
+
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/warden-add-student", methods=["POST"])
+def warden_add_student():
+    if session.get("role") != "warden":
+        return redirect(url_for("portal_login", role_type="warden"))
+
+    username = request.form.get("username").strip()
+    student_name = request.form.get("student_name").strip()
+    password = request.form.get("password")
+
+    existing_user = users_collection.find_one({"username": username})
+    if not existing_user:
+        hashed_password = bcrypt.hashpw(password.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+        users_collection.insert_one({"username": username, "student_name": student_name, "password": hashed_password, "role": "student"})
+        fees_collection.insert_one({"username": username, "student_name": student_name, "total_fee": 50000, "paid_fee": 0, "due_fee": 50000, "status": "Pending"})
+
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/warden/mark-attendance", methods=["POST"])
+def mark_attendance():
+    if session.get("role") == "warden":
+        date = request.form.get("date")
+        students = list(users_collection.find({"role": "student"}))
+        for student in students:
+            username = student["username"]
+            status = request.form.get(f"status_{username}")
+            if status:
+                attendance_collection.update_one(
+                    {"student_username": username, "date": date},
+                    {"$set": {"student_name": student.get("student_name", username), "status": status, "marked_by": session.get("username")}},
+                    upsert=True
+                )
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/log-gate", methods=["POST"])
+def log_gate():
+    role = session.get("role")
+    if role in ["warden", "security"]:
+        name = request.form.get("name")
+        log_type = request.form.get("log_type")
+        purpose = request.form.get("purpose")
+        action = request.form.get("action")
+
+        visitors_collection.insert_one({
+            "name": name,
+            "log_type": log_type,
+            "purpose": purpose,
+            "action": action,
+            "timestamp": datetime.now().strftime("%d %b %Y, %I:%M %p"),
+            "warden_username": session.get("username"),
+            "logged_by": session.get("username")
+        })
+
+        if role == "security":
+            return redirect(url_for("security_dashboard"))
+    return redirect(url_for("warden_dashboard"))
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("master_login"))
+
+
+if __name__ == "__main__":
+    app.run(debug=True, use_reloader=False)

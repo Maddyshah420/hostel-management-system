@@ -1,0 +1,1472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warden Dashboard | Hostel Management System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: #f4f5f7;
+            color: #1e293b;
+            line-height: 1.55;
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Left Dark Navigation Sidebar */
+        .sidebar {
+            width: 255px;
+            background: linear-gradient(180deg, #0b1120 0%, #1e293b 100%);
+            color: #f8fafc;
+            position: fixed;
+            top: 0;
+            left: 0;
+            bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 22px 16px;
+            border-right: 1px solid rgba(255, 255, 255, 0.08);
+            z-index: 100;
+            overflow-y: auto;
+        }
+
+        .sidebar-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 4px 8px 18px 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 16px;
+        }
+
+        .brand-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 10px;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .brand-title {
+            font-size: 14.5px;
+            font-weight: 700;
+            letter-spacing: 0.4px;
+            color: #ffffff;
+        }
+
+        .brand-role {
+            font-size: 11px;
+            color: #fbbf24;
+            text-transform: uppercase;
+            letter-spacing: 0.9px;
+            font-weight: 600;
+        }
+
+        .nav-menu {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-menu a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-decoration: none;
+            color: #cbd5e1;
+            padding: 9px 12px;
+            border-radius: 9px;
+            font-size: 13.5px;
+            font-weight: 500;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .nav-menu a:hover {
+            background: rgba(255, 255, 255, 0.08);
+            color: #ffffff;
+        }
+
+        .nav-menu a svg {
+            color: #94a3b8;
+            flex-shrink: 0;
+        }
+
+        .nav-menu a:hover svg {
+            color: #fbbf24;
+        }
+
+        .nav-divider {
+            height: 1px;
+            background: rgba(255, 255, 255, 0.1);
+            margin: 10px 4px;
+        }
+
+        .nav-menu a.report-link {
+            background: rgba(245, 158, 11, 0.14);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            color: #fbbf24;
+            font-weight: 600;
+        }
+
+        .nav-menu a.report-link svg {
+            color: #fbbf24;
+        }
+
+        .nav-menu a.report-link:hover {
+            background: #d97706;
+            color: #ffffff;
+            border-color: #d97706;
+        }
+
+        .nav-menu a.report-link:hover svg {
+            color: #ffffff;
+        }
+
+        .sidebar-footer {
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding-top: 14px;
+            margin-top: 16px;
+        }
+
+        .user-chip {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 8px 10px;
+            background: rgba(255, 255, 255, 0.05);
+            border-radius: 10px;
+        }
+
+        .avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            background: #d97706;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 14px;
+            text-transform: uppercase;
+            flex-shrink: 0;
+        }
+
+        .user-meta strong {
+            display: block;
+            font-size: 13.5px;
+            color: #ffffff;
+            line-height: 1.2;
+        }
+
+        .user-meta span {
+            font-size: 11.5px;
+            color: #94a3b8;
+        }
+
+        .logout-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            background: rgba(239, 68, 68, 0.14);
+            color: #fca5a5;
+            border: 1px solid rgba(239, 68, 68, 0.35);
+            padding: 10px 14px;
+            text-decoration: none;
+            border-radius: 9px;
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .logout-btn:hover {
+            background: #dc2626;
+            color: #ffffff;
+            border-color: #dc2626;
+        }
+
+        /* Main Workspace Area */
+        .main-content {
+            margin-left: 255px;
+            flex: 1;
+            padding: 28px 34px 55px 34px;
+            max-width: 1380px;
+        }
+
+        /* Blueprint Welcome Banner */
+        .welcome-banner {
+            position: relative;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 28px 32px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            box-shadow: 0 12px 28px rgba(15, 23, 42, 0.14);
+        }
+
+        .welcome-banner::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 26px 26px;
+            pointer-events: none;
+        }
+
+        .banner-text {
+            position: relative;
+            z-index: 1;
+        }
+
+        .banner-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .welcome-banner h1 {
+            font-size: 26px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .welcome-banner p {
+            color: #94a3b8;
+            font-size: 14px;
+        }
+
+        .banner-actions {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .banner-report-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 11px 18px;
+            border-radius: 10px;
+            font-size: 13.5px;
+            font-weight: 600;
+            transition: transform 0.15s ease, box-shadow 0.2s ease;
+        }
+
+        .banner-report-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 20px rgba(217, 119, 6, 0.35);
+        }
+
+        .mobile-logout {
+            display: none;
+            width: auto;
+        }
+
+        /* KPI Summary Row */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 26px;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px 20px;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+            border-top: 3px solid #0f172a;
+        }
+
+        .kpi-card.amber { border-top-color: #d97706; }
+
+        .kpi-label {
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 24px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: #94a3b8;
+            margin-top: 2px;
+        }
+
+        /* Layout Grids */
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 22px;
+            margin-bottom: 22px;
+        }
+
+        /* Unified Modern Cards */
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 24px 26px;
+            margin-bottom: 22px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+            scroll-margin-top: 20px;
+        }
+
+        .two-col .card {
+            margin-bottom: 0;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 14px;
+            margin-bottom: 18px;
+        }
+
+        .card-title-wrap {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 9px;
+            background: #f1f5f9;
+            color: #0f172a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .card h3 {
+            font-size: 17.5px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .sub-heading {
+            font-size: 14.5px;
+            font-weight: 700;
+            color: #334155;
+            margin: 24px 0 12px 0;
+            padding-top: 18px;
+            border-top: 1px dashed #cbd5e1;
+        }
+
+        /* Form Layouts */
+        .form-grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr) auto;
+            gap: 14px;
+            align-items: end;
+        }
+
+        .form-grid-4 {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 14px;
+        }
+
+        .form-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        label {
+            display: block;
+            font-size: 12px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+
+        input[type="text"],
+        input[type="password"],
+        input[type="date"],
+        textarea,
+        select {
+            width: 100%;
+            padding: 10px 13px;
+            border: 1.5px solid #cbd5e1;
+            border-radius: 9px;
+            font-size: 14px;
+            color: #0f172a;
+            background: #ffffff;
+            outline: none;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            border-color: #d97706;
+            box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.14);
+        }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 9px;
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            transition: background 0.2s, transform 0.15s, box-shadow 0.2s;
+            height: 41px;
+        }
+
+        .btn:hover {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.25);
+            transform: translateY(-1px);
+        }
+
+        .btn-green {
+            background: linear-gradient(135deg, #059669 0%, #047857 100%);
+        }
+
+        .btn-green:hover {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            box-shadow: 0 8px 18px rgba(5, 150, 105, 0.25);
+        }
+
+        .btn-sm {
+            height: auto;
+            padding: 6px 11px;
+            font-size: 12px;
+            border-radius: 7px;
+        }
+
+        .btn-approve { background: #059669; }
+        .btn-approve:hover { background: #047857; box-shadow: none; }
+
+        .btn-amber { background: #d97706; }
+        .btn-amber:hover { background: #b45309; box-shadow: none; }
+
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; box-shadow: none; }
+
+        .action-row {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13.5px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 11px 12px;
+            border-bottom: 1.5px solid #e2e8f0;
+            white-space: nowrap;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+            vertical-align: middle;
+        }
+
+        tr:hover td {
+            background: #fafaf9;
+        }
+
+        .empty-state {
+            color: #94a3b8;
+            text-align: center;
+            padding: 20px 10px;
+            font-size: 13.5px;
+        }
+
+        .muted {
+            color: #64748b;
+            font-size: 12.5px;
+        }
+
+        .occupants-text {
+            color: #0369a1;
+            font-weight: 600;
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-red   { background: #fee2e2; color: #991b1b; }
+        .badge-slate { background: #e2e8f0; color: #334155; }
+
+        /* Attendance Radio Pills */
+        .date-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 18px;
+            flex-wrap: wrap;
+        }
+
+        .date-bar label {
+            margin: 0;
+        }
+
+        .date-bar input[type="date"] {
+            width: auto;
+            min-width: 185px;
+        }
+
+        .radio-group {
+            display: inline-flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .radio-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 700;
+            text-transform: none;
+            letter-spacing: 0;
+            margin: 0;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+        }
+
+        .radio-pill.present { color: #166534; border-color: #bbf7d0; background: #f0fdf4; }
+        .radio-pill.absent  { color: #991b1b; border-color: #fecaca; background: #fef2f2; }
+
+        .rating-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            background: #fef3c7;
+            color: #92400e;
+            padding: 4px 9px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 12.5px;
+        }
+
+        /* Responsive Breakpoints */
+        @media (max-width: 1120px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .two-col { grid-template-columns: 1fr; }
+            .form-grid-3 { grid-template-columns: 1fr 1fr; }
+            .form-grid-4 { grid-template-columns: 1fr 1fr; }
+        }
+
+        @media (max-width: 820px) {
+            body { display: block; }
+            .sidebar { display: none; }
+            .main-content { margin-left: 0; padding: 18px 16px 40px 16px; }
+            .mobile-logout { display: inline-flex; }
+            .form-grid-3, .form-grid-4 { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="sidebar">
+        <div>
+            <div class="sidebar-brand">
+                <div class="brand-icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <rect x="3" y="4" width="18" height="18" rx="2"/>
+                        <path d="M9 12l2 2 4-4"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="brand-title">Hostel Portal</div>
+                    <div class="brand-role">Warden Console</div>
+                </div>
+            </div>
+
+            <ul class="nav-menu">
+                <li>
+                    <a href="#register">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/>
+                            <line x1="23" y1="11" x2="17" y2="11"/>
+                        </svg>
+                        Register Student
+                    </a>
+                </li>
+                <li>
+                    <a href="#notices">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                        Notice Board
+                    </a>
+                </li>
+                <li>
+                    <a href="#rooms">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            <polyline points="9 22 9 12 15 12 15 22"/>
+                        </svg>
+                        Rooms & Beds
+                    </a>
+                </li>
+                <li>
+                    <a href="#leaves">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                        Leave Approvals
+                    </a>
+                </li>
+                <li>
+                    <a href="#maintenance">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                        Maintenance Tickets
+                    </a>
+                </li>
+                <li>
+                    <a href="#fees">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                            <line x1="1" y1="10" x2="23" y2="10"/>
+                        </svg>
+                        Fee Overview
+                    </a>
+                </li>
+                <li>
+                    <a href="#attendance">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                        Daily Attendance
+                    </a>
+                </li>
+                <li>
+                    <a href="#mess">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+                            <path d="M7 2v20"/>
+                            <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/>
+                        </svg>
+                        Mess & Feedback
+                    </a>
+                </li>
+                <li>
+                    <a href="#security">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                        Gate Security Log
+                    </a>
+                </li>
+
+                <li class="nav-divider"></li>
+
+                <li>
+                    <a href="{{ url_for('hostel_report') }}" class="report-link">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                            <polyline points="14 2 14 8 20 8"/>
+                            <line x1="16" y1="13" x2="8" y2="13"/>
+                            <line x1="16" y1="17" x2="8" y2="17"/>
+                        </svg>
+                        Generate Full Report
+                    </a>
+                </li>
+            </ul>
+        </div>
+
+        <div class="sidebar-footer">
+            <div class="user-chip">
+                <div class="avatar">{{ username[0] if username else 'W' }}</div>
+                <div class="user-meta">
+                    <strong>{{ username }}</strong>
+                    <span>Chief Warden</span>
+                </div>
+            </div>
+            <a href="{{ url_for('logout') }}" class="logout-btn">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                    <polyline points="16 17 21 12 16 7"/>
+                    <line x1="21" y1="12" x2="9" y2="12"/>
+                </svg>
+                Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- Main Dashboard Workspace -->
+    <main class="main-content">
+
+        <!-- Blueprint Welcome Banner -->
+        <div class="welcome-banner">
+            <div class="banner-text">
+                <span class="banner-badge">Hostel Operations Control</span>
+                <h1>Welcome, Warden {{ username }}</h1>
+                <p>Manage student onboarding, room allocations, leave approvals, repair tickets, attendance, and campus security.</p>
+            </div>
+            <div class="banner-actions">
+                <a href="{{ url_for('hostel_report') }}" class="banner-report-btn">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                        <polyline points="14 2 14 8 20 8"/>
+                        <line x1="16" y1="13" x2="8" y2="13"/>
+                        <line x1="16" y1="17" x2="8" y2="17"/>
+                    </svg>
+                    View Full Report
+                </a>
+                <a href="{{ url_for('logout') }}" class="logout-btn mobile-logout">Logout</a>
+            </div>
+        </div>
+
+        <!-- Live KPI Summary Strip -->
+        <div class="kpi-grid">
+            <div class="kpi-card amber">
+                <div class="kpi-label">Registered Students</div>
+                <div class="kpi-value">{{ students|length }}</div>
+                <div class="kpi-sub">Active resident accounts</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Hostel Rooms</div>
+                <div class="kpi-value">{{ rooms|length }}</div>
+                <div class="kpi-sub">Tracked occupancy units</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Leave Requests</div>
+                <div class="kpi-value">{{ all_leaves|length }}</div>
+                <div class="kpi-sub">Outpass applications</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Repair Tickets</div>
+                <div class="kpi-value">{{ all_maintenance|length }}</div>
+                <div class="kpi-sub">Maintenance requests</div>
+            </div>
+        </div>
+
+        <!-- 1. Register New Student -->
+        <section id="register" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
+                            <circle cx="8.5" cy="7" r="4"/>
+                            <line x1="20" y1="8" x2="20" y2="14"/>
+                            <line x1="23" y1="11" x2="17" y2="11"/>
+                        </svg>
+                    </div>
+                    <h3>Register New Student</h3>
+                </div>
+                <span class="badge badge-amber">Auto-initializes ₹50,000 Fee Record</span>
+            </div>
+
+            <form action="{{ url_for('warden_add_student') }}" method="POST" class="form-grid-3">
+                <div>
+                    <label>Student Username</label>
+                    <input type="text" name="username" required placeholder="e.g. rahul123">
+                </div>
+                <div>
+                    <label>Full Name</label>
+                    <input type="text" name="student_name" required placeholder="e.g. Rahul Sharma">
+                </div>
+                <div>
+                    <label>Temporary Password</label>
+                    <input type="password" name="password" required placeholder="••••••••">
+                </div>
+                <div>
+                    <button type="submit" class="btn">Create Student</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 2. Notice Board -->
+        <section id="notices" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/>
+                            <path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+                        </svg>
+                    </div>
+                    <h3>Notice Board</h3>
+                </div>
+            </div>
+
+            <form action="{{ url_for('post_notice') }}" method="POST" class="form-stack">
+                <div>
+                    <label>Announcement Title</label>
+                    <input type="text" name="title" placeholder="Notice Title (e.g., Water Supply Shutdown)" required>
+                </div>
+                <div>
+                    <label>Announcement Details</label>
+                    <textarea name="content" placeholder="Write announcement details here..." rows="3" required></textarea>
+                </div>
+                <div>
+                    <button type="submit" class="btn">Post Announcement</button>
+                </div>
+            </form>
+
+            <h4 class="sub-heading">Active Notices</h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Title</th>
+                            <th>Content</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for notice in all_notices %}
+                        <tr>
+                            <td class="muted" style="white-space: nowrap;">{{ notice.date }}</td>
+                            <td><strong>{{ notice.title }}</strong></td>
+                            <td>{{ notice.content }}</td>
+                            <td>
+                                <form action="{{ url_for('delete_notice', notice_id=notice._id) }}" method="POST">
+                                    <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty-state">No notices posted yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 3. Room Vacancy & Allocation -->
+        <section id="rooms" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>
+                            <polyline points="9 22 9 12 15 12 15 22"/>
+                        </svg>
+                    </div>
+                    <h3>Room Vacancy & Occupant Status</h3>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Room Number</th>
+                            <th>Capacity</th>
+                            <th>Current Occupants</th>
+                            <th>Assigned Students & Beds</th>
+                            <th>Available Vacancy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for room in rooms %}
+                        <tr>
+                            <td><strong>{{ room.room_number }}</strong></td>
+                            <td>{{ room.capacity }}</td>
+                            <td>{{ room.occupants }}</td>
+                            <td>
+                                {% if room.occupants_list %}
+                                    <span class="occupants-text">{{ room.occupants_list | join(', ') }}</span>
+                                {% else %}
+                                    <span class="muted" style="font-style: italic;">No students assigned</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                {% if room.vacancy > 0 %}
+                                    <span class="badge badge-green">{{ room.vacancy }} Available</span>
+                                {% else %}
+                                    <span class="badge badge-red">Full</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No room records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <h4 class="sub-heading">Assign Room & Bed to Student</h4>
+            <form action="{{ url_for('allocate_room') }}" method="POST" class="form-grid-3">
+                <div>
+                    <label>Select Student</label>
+                    <select name="username" required>
+                        <option value="">-- Choose Student --</option>
+                        {% for student in students %}
+                        <option value="{{ student.username }}">{{ student.username }}{% if student.student_name %} — {{ student.student_name }}{% endif %}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label>Room Number</label>
+                    <input type="text" name="room_no" required placeholder="e.g. 304">
+                </div>
+                <div>
+                    <label>Bed Number</label>
+                    <input type="text" name="bed_no" required placeholder="e.g. A or B">
+                </div>
+                <div>
+                    <button type="submit" class="btn btn-green">Save Allocation</button>
+                </div>
+            </form>
+        </section>
+
+        <!-- 4. Leave & Outpass Approvals -->
+        <section id="leaves" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>
+                            <polyline points="16 17 21 12 16 7"/>
+                            <line x1="21" y1="12" x2="9" y2="12"/>
+                        </svg>
+                    </div>
+                    <h3>Leave & Outpass Approvals</h3>
+                </div>
+                <span class="badge badge-slate">Requires Parent Endorsement First</span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student</th>
+                            <th>Reason</th>
+                            <th>Dates</th>
+                            <th>Parent Endorsement</th>
+                            <th>Warden Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in all_leaves %}
+                        <tr>
+                            <td><strong>{{ leave.student_name }}</strong></td>
+                            <td>{{ leave.reason }}</td>
+                            <td style="white-space: nowrap;">{{ leave.from_date }} to {{ leave.to_date }}</td>
+                            <td>
+                                <span class="badge {% if leave.parent_status == 'Endorsed' %}badge-green{% elif leave.parent_status == 'Rejected' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {{ leave.parent_status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if leave.warden_status == 'Approved' %}badge-green{% elif leave.warden_status == 'Rejected' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {{ leave.warden_status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if leave.parent_status == 'Endorsed' and leave.warden_status == 'Pending' %}
+                                <div class="action-row">
+                                    <form action="{{ url_for('warden_action', leave_id=leave._id, action='approve') }}" method="POST">
+                                        <button type="submit" class="btn btn-sm btn-approve">Approve</button>
+                                    </form>
+                                    <form action="{{ url_for('warden_action', leave_id=leave._id, action='reject') }}" method="POST">
+                                        <button type="submit" class="btn btn-sm btn-danger">Reject</button>
+                                    </form>
+                                </div>
+                                {% else %}
+                                <span class="muted">Processed / Waiting</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No leave requests found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 5. Maintenance Management -->
+        <section id="maintenance" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+                        </svg>
+                    </div>
+                    <h3>Hostel Maintenance & Repair Management</h3>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student / Room</th>
+                            <th>Issue Details</th>
+                            <th>Status</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for req in all_maintenance %}
+                        <tr>
+                            <td class="muted" style="white-space: nowrap;">{{ req.date }}</td>
+                            <td>
+                                <strong>{{ req.student_name }}</strong><br>
+                                <span class="muted">Room: {{ req.room_no }}</span>
+                            </td>
+                            <td><strong>{{ req.issue_type }}:</strong> {{ req.description }}</td>
+                            <td>
+                                <span class="badge {% if req.status == 'Resolved' %}badge-green{% elif req.status == 'In Progress' %}badge-amber{% else %}badge-red{% endif %}">
+                                    {{ req.status }}
+                                </span>
+                            </td>
+                            <td>
+                                {% if req.status != 'Resolved' %}
+                                <div class="action-row">
+                                    <form action="{{ url_for('warden_maintenance_action', maintenance_id=req._id, action='progress') }}" method="POST">
+                                        <button type="submit" class="btn btn-sm btn-amber">In Progress</button>
+                                    </form>
+                                    <form action="{{ url_for('warden_maintenance_action', maintenance_id=req._id, action='resolve') }}" method="POST">
+                                        <button type="submit" class="btn btn-sm btn-approve">Resolve</button>
+                                    </form>
+                                </div>
+                                {% else %}
+                                <span class="badge badge-green">Completed</span>
+                                {% endif %}
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No maintenance tickets found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 6. Fee Status Overview -->
+        <section id="fees" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="1" y="4" width="22" height="16" rx="2" ry="2"/>
+                            <line x1="1" y1="10" x2="23" y2="10"/>
+                        </svg>
+                    </div>
+                    <h3>Student Fee Status Overview</h3>
+                </div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Student Name</th>
+                            <th>Total Fee</th>
+                            <th>Paid Fee</th>
+                            <th>Due Fee</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fee in all_fees %}
+                        <tr>
+                            <td><strong>{{ fee.username }}</strong></td>
+                            <td>{{ fee.student_name }}</td>
+                            <td>₹{{ fee.total_fee }}</td>
+                            <td>₹{{ fee.paid_fee }}</td>
+                            <td><strong>₹{{ fee.due_fee }}</strong></td>
+                            <td>
+                                <span class="badge {% if fee.status == 'Paid' %}badge-green{% else %}badge-amber{% endif %}">
+                                    {{ fee.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No fee records found.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 7. Digital Daily Attendance Sheet -->
+        <section id="attendance" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/>
+                            <line x1="16" y1="2" x2="16" y2="6"/>
+                            <line x1="8" y1="2" x2="8" y2="6"/>
+                            <line x1="3" y1="10" x2="21" y2="10"/>
+                        </svg>
+                    </div>
+                    <h3>Digital Daily Attendance Sheet</h3>
+                </div>
+            </div>
+
+            <form action="{{ url_for('mark_attendance') }}" method="POST">
+                <div class="date-bar">
+                    <label>Select Date:</label>
+                    <input type="date" name="date" required>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Username</th>
+                                <th>Student Name</th>
+                                <th>Digital Status Toggle</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for student in students %}
+                            <tr>
+                                <td><strong>{{ student.username }}</strong></td>
+                                <td>{{ student.student_name }}</td>
+                                <td>
+                                    <div class="radio-group">
+                                        <label class="radio-pill present">
+                                            <input type="radio" name="status_{{ student.username }}" value="Present" checked> Present
+                                        </label>
+                                        <label class="radio-pill absent">
+                                            <input type="radio" name="status_{{ student.username }}" value="Absent"> Absent
+                                        </label>
+                                    </div>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="3" class="empty-state">No students registered in the system yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <div style="margin-top: 18px;">
+                    <button type="submit" class="btn btn-green">Save Digital Attendance</button>
+                </div>
+            </form>
+
+            <h4 class="sub-heading">Attendance History Logs</h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Student Username</th>
+                            <th>Student Name</th>
+                            <th>Status</th>
+                            <th>Marked By Warden</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in attendance_logs %}
+                        <tr>
+                            <td style="white-space: nowrap;">{{ log.date }}</td>
+                            <td><strong>{{ log.student_username }}</strong></td>
+                            <td>{{ log.student_name }}</td>
+                            <td>
+                                <span class="badge {% if log.status == 'Present' %}badge-green{% else %}badge-red{% endif %}">
+                                    {{ log.status }}
+                                </span>
+                            </td>
+                            <td class="muted">{{ log.marked_by }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No attendance logs saved yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- 8. Mess Menu & Student Feedback (Side-by-Side) -->
+        <div id="mess" class="two-col">
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/>
+                                <path d="M7 2v20"/>
+                                <path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3v7"/>
+                            </svg>
+                        </div>
+                        <h3>Current Monthly Mess Menu</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Day No</th>
+                                <th>Day</th>
+                                <th>Breakfast</th>
+                                <th>Meal</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for menu in all_mess_menu %}
+                            <tr>
+                                <td><strong>{{ menu.day_no }}</strong></td>
+                                <td>{{ menu.day_name }}</td>
+                                <td>{{ menu.breakfast }}</td>
+                                <td>{{ menu.meal }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No mess menu configured yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+
+            <section class="card">
+                <div class="card-head">
+                    <div class="card-title-wrap">
+                        <div class="card-icon">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
+                            </svg>
+                        </div>
+                        <h3>Student Mess Feedback</h3>
+                    </div>
+                </div>
+
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Date</th>
+                                <th>Student</th>
+                                <th>Rating</th>
+                                <th>Comments</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for fb in all_feedback %}
+                            <tr>
+                                <td class="muted" style="white-space: nowrap;">{{ fb.date }}</td>
+                                <td><strong>{{ fb.student_name }}</strong></td>
+                                <td><span class="rating-pill">★ {{ fb.rating }} / 5</span></td>
+                                <td>{{ fb.comments }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="4" class="empty-state">No feedback submitted yet.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+
+        <!-- 9. Gate Security & Visitor Log -->
+        <section id="security" class="card">
+            <div class="card-head">
+                <div class="card-title-wrap">
+                    <div class="card-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                        </svg>
+                    </div>
+                    <h3>Gate Security & Visitor Log</h3>
+                </div>
+            </div>
+
+            <form action="{{ url_for('log_gate') }}" method="POST">
+                <div class="form-grid-4">
+                    <div>
+                        <label>Name (Student or Visitor)</label>
+                        <input type="text" name="name" placeholder="Enter name" required>
+                    </div>
+                    <div>
+                        <label>Type</label>
+                        <select name="log_type" required>
+                            <option value="Student">Student</option>
+                            <option value="Visitor">External Visitor</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Action Status</label>
+                        <select name="action" required>
+                            <option value="Check-Out (Exited)">Check-Out (Exiting Campus)</option>
+                            <option value="Check-In (Returned)">Check-In (Returning / Visiting)</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Purpose / Details</label>
+                        <input type="text" name="purpose" placeholder="e.g., Going home for weekend" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn">Log Gate Entry</button>
+            </form>
+
+            <h4 class="sub-heading">Recent Gate Activities</h4>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Name</th>
+                            <th>Type</th>
+                            <th>Action</th>
+                            <th>Purpose</th>
+                            <th>Logged By</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for log in all_visitors %}
+                        <tr>
+                            <td class="muted" style="white-space: nowrap;">{{ log.timestamp }}</td>
+                            <td><strong>{{ log.name }}</strong></td>
+                            <td><span class="badge badge-slate">{{ log.log_type }}</span></td>
+                            <td>
+                                <span class="badge {% if 'Check-Out' in (log.action or '') %}badge-red{% else %}badge-green{% endif %}">
+                                    {{ log.action }}
+                                </span>
+                            </td>
+                            <td>{{ log.purpose }}</td>
+                            <td class="muted">{{ log.logged_by }}</td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No gate logs recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+</body>
+</html>

@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hostel Summary Report | Hostel Management System</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background-color: #f4f5f7;
+            color: #1e293b;
+            line-height: 1.55;
+            padding: 28px 20px 60px 20px;
+        }
+
+        .report-container {
+            max-width: 1120px;
+            margin: 0 auto;
+        }
+
+        /* Top Action Bar */
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 9px;
+            font-size: 13.5px;
+            font-weight: 600;
+            text-decoration: none;
+            border: none;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.15s;
+        }
+
+        .btn-back {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-back:hover {
+            background: #e2e8f0;
+            color: #0f172a;
+        }
+
+        .btn-print {
+            background: linear-gradient(135deg, #d97706 0%, #b45309 100%);
+            color: #ffffff;
+        }
+
+        .btn-print:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 8px 18px rgba(217, 119, 6, 0.28);
+        }
+
+        /* Official Report Header Banner */
+        .report-header {
+            position: relative;
+            background: linear-gradient(135deg, #0b1120 0%, #1e293b 100%);
+            color: #ffffff;
+            border-radius: 16px;
+            padding: 32px 36px;
+            margin-bottom: 24px;
+            overflow: hidden;
+            border-bottom: 4px solid #d97706;
+        }
+
+        .report-header::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+            background-size: 26px 26px;
+            pointer-events: none;
+        }
+
+        .header-inner {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .header-badge {
+            display: inline-block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #fbbf24;
+            background: rgba(245, 158, 11, 0.15);
+            border: 1px solid rgba(245, 158, 11, 0.35);
+            padding: 4px 10px;
+            border-radius: 999px;
+            margin-bottom: 10px;
+        }
+
+        .report-header h1 {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .report-header p {
+            color: #cbd5e1;
+            font-size: 14px;
+        }
+
+        .meta-box {
+            text-align: right;
+            font-size: 12.5px;
+            color: #cbd5e1;
+        }
+
+        .meta-box strong {
+            color: #fbbf24;
+        }
+
+        /* Executive Summary KPIs */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .kpi-card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 14px;
+            padding: 18px 20px;
+            border-top: 3px solid #0f172a;
+            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+        }
+
+        .kpi-card.amber { border-top-color: #d97706; }
+        .kpi-card.green { border-top-color: #059669; }
+        .kpi-card.red   { border-top-color: #dc2626; }
+
+        .kpi-label {
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin-bottom: 6px;
+        }
+
+        .kpi-value {
+            font-size: 23px;
+            font-weight: 800;
+            color: #0f172a;
+        }
+
+        .kpi-sub {
+            font-size: 12px;
+            color: #64748b;
+            margin-top: 3px;
+        }
+
+        /* Section Cards */
+        .card {
+            background: #ffffff;
+            border: 1px solid #e2e8f0;
+            border-radius: 15px;
+            padding: 24px 26px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+        }
+
+        .card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            border-bottom: 1.5px solid #e2e8f0;
+            padding-bottom: 12px;
+            margin-bottom: 18px;
+        }
+
+        .card-head h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: #0f172a;
+        }
+
+        .mini-stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+        }
+
+        .mini-stat {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 9px;
+            padding: 8px 14px;
+            font-size: 13px;
+            color: #334155;
+        }
+
+        .mini-stat strong {
+            color: #0f172a;
+        }
+
+        /* Tables */
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 13.5px;
+        }
+
+        th {
+            background: #f8fafc;
+            color: #475569;
+            font-size: 11.5px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            padding: 11px 12px;
+            border-bottom: 1.5px solid #e2e8f0;
+        }
+
+        td {
+            padding: 12px;
+            border-bottom: 1px solid #f1f5f9;
+            color: #334155;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #94a3b8;
+            padding: 18px;
+        }
+
+        /* Status Badges */
+        .badge {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            white-space: nowrap;
+        }
+
+        .badge-green { background: #dcfce7; color: #166534; }
+        .badge-amber { background: #fef3c7; color: #92400e; }
+        .badge-red   { background: #fee2e2; color: #991b1b; }
+        .badge-slate { background: #e2e8f0; color: #334155; }
+
+        .report-footer {
+            text-align: center;
+            font-size: 12.5px;
+            color: #64748b;
+            margin-top: 24px;
+            padding-top: 16px;
+            border-top: 1px solid #cbd5e1;
+        }
+
+        @media (max-width: 900px) {
+            .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .meta-box { text-align: left; }
+        }
+
+        @media (max-width: 560px) {
+            .kpi-grid { grid-template-columns: 1fr; }
+        }
+
+        /* Clean Print / PDF Styling */
+        @media print {
+            body { background: #ffffff; padding: 0; }
+            .action-bar { display: none; }
+            .card, .kpi-card { box-shadow: none; break-inside: avoid; }
+            .report-header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+            .badge { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="report-container">
+
+        <!-- Top Controls (Hidden When Printing) -->
+        <div class="action-bar">
+            <a href="javascript:history.back()" class="btn btn-back">← Back to Dashboard</a>
+            <button type="button" class="btn btn-print" onclick="window.print()">Print / Save as PDF</button>
+        </div>
+
+        <!-- Official Institutional Header -->
+        <header class="report-header">
+            <div class="header-inner">
+                <div>
+                    <span class="header-badge">Official Institutional Report</span>
+                    <h1>Hostel Enrollment, Fees & Leave Report</h1>
+                    <p>Prof. J.P. Trivedi Memorial Trust's • Shri Madhukant Amulakh Hostel</p>
+                </div>
+                <div class="meta-box">
+                    <p><strong>Generated On:</strong> {{ report_date }}</p>
+                    <p><strong>Generated By:</strong> {{ username }} ({{ role | capitalize }})</p>
+                </div>
+            </div>
+        </header>
+
+        <!-- Overall Summary KPIs -->
+        <div class="kpi-grid">
+            <div class="kpi-card amber">
+                <div class="kpi-label">Students Joined</div>
+                <div class="kpi-value">{{ total_students }}</div>
+                <div class="kpi-sub">Total registered residents</div>
+            </div>
+            <div class="kpi-card green">
+                <div class="kpi-label">Total Fees Collected</div>
+                <div class="kpi-value">₹{{ total_paid_amount }}</div>
+                <div class="kpi-sub">{{ paid_students }} Paid • {{ pending_students }} Pending</div>
+            </div>
+            <div class="kpi-card red">
+                <div class="kpi-label">Total Fees Due</div>
+                <div class="kpi-value">₹{{ total_due_amount }}</div>
+                <div class="kpi-sub">Out of ₹{{ total_fee_amount }} total</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Leave Applications</div>
+                <div class="kpi-value">{{ total_leaves }}</div>
+                <div class="kpi-sub">{{ approved_leaves }} Approved • {{ pending_leaves }} Pending</div>
+            </div>
+        </div>
+
+        <!-- Section 1: Students Joined -->
+        <section class="card">
+            <div class="card-head">
+                <h2>1. Joined Students Roster</h2>
+                <span class="badge badge-slate">Total Joined: {{ total_students }}</span>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Sr. No.</th>
+                            <th>Student Username</th>
+                            <th>Full Name</th>
+                            <th>Account Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for student in students %}
+                        <tr>
+                            <td>{{ loop.index }}</td>
+                            <td><strong>{{ student.username }}</strong></td>
+                            <td>{{ student.student_name or 'N/A' }}</td>
+                            <td><span class="badge badge-green">Active Resident</span></td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4" class="empty-state">No students have joined yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section 2: Student Fee Results -->
+        <section class="card">
+            <div class="card-head">
+                <h2>2. Student Fee Collection & Results</h2>
+                <span class="badge badge-green">Collected: ₹{{ total_paid_amount }}</span>
+            </div>
+
+            <div class="mini-stats">
+                <div class="mini-stat">Total Expected: <strong>₹{{ total_fee_amount }}</strong></div>
+                <div class="mini-stat">Total Paid: <strong>₹{{ total_paid_amount }}</strong></div>
+                <div class="mini-stat">Total Due: <strong>₹{{ total_due_amount }}</strong></div>
+                <div class="mini-stat">Fully Paid Students: <strong>{{ paid_students }}</strong></div>
+                <div class="mini-stat">Pending Fee Students: <strong>{{ pending_students }}</strong></div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Username</th>
+                            <th>Student Name</th>
+                            <th>Total Fee</th>
+                            <th>Paid Fee</th>
+                            <th>Due Fee</th>
+                            <th>Fee Result</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for fee in all_fees %}
+                        <tr>
+                            <td><strong>{{ fee.username }}</strong></td>
+                            <td>{{ fee.student_name }}</td>
+                            <td>₹{{ fee.total_fee }}</td>
+                            <td>₹{{ fee.paid_fee }}</td>
+                            <td><strong>₹{{ fee.due_fee }}</strong></td>
+                            <td>
+                                <span class="badge {% if fee.status == 'Paid' %}badge-green{% else %}badge-amber{% endif %}">
+                                    {{ fee.status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="6" class="empty-state">No fee records available.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Section 3: Leave Application Summary -->
+        <section class="card">
+            <div class="card-head">
+                <h2>3. Student Leave Applications Summary</h2>
+                <span class="badge badge-slate">Total Requests: {{ total_leaves }}</span>
+            </div>
+
+            <div class="mini-stats">
+                <div class="mini-stat">Approved: <strong>{{ approved_leaves }}</strong></div>
+                <div class="mini-stat">Pending: <strong>{{ pending_leaves }}</strong></div>
+                <div class="mini-stat">Rejected: <strong>{{ rejected_leaves }}</strong></div>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Student Name</th>
+                            <th>Reason</th>
+                            <th>Duration</th>
+                            <th>Parent Status</th>
+                            <th>Warden Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for leave in all_leaves %}
+                        <tr>
+                            <td><strong>{{ leave.student_name }}</strong></td>
+                            <td>{{ leave.reason }}</td>
+                            <td style="white-space: nowrap;">{{ leave.from_date }} to {{ leave.to_date }}</td>
+                            <td>
+                                <span class="badge {% if leave.parent_status == 'Endorsed' %}badge-green{% elif leave.parent_status == 'Rejected' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {{ leave.parent_status }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge {% if leave.warden_status == 'Approved' %}badge-green{% elif leave.warden_status == 'Rejected' %}badge-red{% else %}badge-amber{% endif %}">
+                                    {{ leave.warden_status }}
+                                </span>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="empty-state">No leave applications recorded yet.</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <footer class="report-footer">
+            System-Generated Institutional Report • Hostel Management System (HMS) • Shri Madhukant Amulakh Hostel
+        </footer>
+
+    </div>
+
+</body>
+</html>
