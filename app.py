@@ -244,15 +244,26 @@ def trustee_dashboard():
         all_fees = list(fees_collection.find({}))
         wardens = list(users_collection.find({"role": "warden"}))
 
+        # 1. Calculate fee totals for the Fee Collection chart
+        total_paid = sum(int(fee.get("paid_fee", 0) or 0) for fee in all_fees)
+        total_due = sum(int(fee.get("due_fee", 0) or 0) for fee in all_fees)
+
         rooms = list(rooms_collection.find({}))
         room_data = []
+
+        # 2. Prepare room lists for the Occupancy chart
+        room_labels = []
+        room_occupied = []
+        room_vacant = []
+
         for room in rooms:
             room_no = str(room.get("room_number") or room.get("room_no"))
-            capacity = int(room.get("capacity", 0))
+            capacity = int(room.get("capacity", 0) or 0)
             allocations_in_room = list(allocations_collection.find({"room_no": room_no}))
             occupants_list = [f"{alloc.get('username')} (Bed {alloc.get('bed_no', 'N/A')})" for alloc in allocations_in_room]
             current_occupants = len(allocations_in_room)
             vacancy = max(0, capacity - current_occupants)
+
             room_data.append({
                 "room_number": room_no,
                 "capacity": capacity,
@@ -260,6 +271,10 @@ def trustee_dashboard():
                 "vacancy": vacancy,
                 "occupants_list": occupants_list
             })
+
+            room_labels.append(f"Room {room_no}")
+            room_occupied.append(current_occupants)
+            room_vacant.append(vacancy)
 
         attendance_logs = list(attendance_collection.find({}).sort("date", -1))
 
@@ -269,7 +284,12 @@ def trustee_dashboard():
             all_fees=all_fees,
             rooms=room_data,
             attendance_logs=attendance_logs,
-            wardens=wardens
+            wardens=wardens,
+            total_paid=total_paid,
+            total_due=total_due,
+            room_labels=room_labels,
+            room_occupied=room_occupied,
+            room_vacant=room_vacant
         )
 
     return redirect(url_for("portal_login", role_type="trustee"))
