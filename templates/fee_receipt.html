@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fee Receipt {{ receipt.receipt_no }} | Shri Madhukant Amulakh Hostel</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        }
+
+        body {
+            background: #f1f5f9;
+            color: #0f172a;
+            padding: 32px 16px;
+        }
+
+        .toolbar {
+            max-width: 720px;
+            margin: 0 auto 16px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 10px 18px;
+            border-radius: 9px;
+            font-size: 14px;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            border: none;
+        }
+
+        .btn-back {
+            background: #ffffff;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+
+        .btn-print {
+            background: #059669;
+            color: #ffffff;
+        }
+
+        .receipt-sheet {
+            max-width: 720px;
+            margin: 0 auto;
+            background: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: 14px;
+            overflow: hidden;
+            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        }
+
+        .receipt-header {
+            background: #0f172a;
+            color: #ffffff;
+            padding: 28px 32px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+
+        .hostel-name {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.3px;
+            margin-bottom: 4px;
+        }
+
+        .hostel-sub {
+            font-size: 12.5px;
+            color: #94a3b8;
+        }
+
+        .receipt-badge {
+            text-align: right;
+        }
+
+        .receipt-badge span {
+            display: inline-block;
+            background: rgba(245, 158, 11, 0.18);
+            color: #fbbf24;
+            border: 1px solid rgba(245, 158, 11, 0.4);
+            padding: 4px 10px;
+            border-radius: 6px;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.8px;
+            margin-bottom: 6px;
+        }
+
+        .receipt-badge strong {
+            display: block;
+            font-size: 15px;
+            color: #ffffff;
+        }
+
+        .receipt-body {
+            padding: 28px 32px;
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+            padding-bottom: 22px;
+            border-bottom: 1px dashed #cbd5e1;
+            margin-bottom: 22px;
+        }
+
+        .meta-item label {
+            display: block;
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .meta-item p {
+            font-size: 15px;
+            font-weight: 600;
+            color: #0f172a;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 24px;
+        }
+
+        th {
+            background: #f8fafc;
+            text-align: left;
+            font-size: 11.5px;
+            text-transform: uppercase;
+            letter-spacing: 0.6px;
+            color: #475569;
+            padding: 12px 14px;
+            border-top: 1px solid #e2e8f0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        td {
+            padding: 14px;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 14.5px;
+        }
+
+        .amount-col {
+            text-align: right;
+            font-weight: 700;
+        }
+
+        .total-row td {
+            background: #f8fafc;
+            font-weight: 800;
+            font-size: 16px;
+            color: #059669;
+            border-top: 2px solid #cbd5e1;
+        }
+
+        .receipt-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 16px;
+            padding-top: 16px;
+            border-top: 1px solid #e2e8f0;
+            font-size: 12.5px;
+            color: #64748b;
+        }
+
+        .stamp {
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-weight: 800;
+            font-size: 13px;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            {% if receipt.status == 'Paid' %}
+            background: #dcfce7;
+            color: #166534;
+            border: 1.5px solid #86efac;
+            {% else %}
+            background: #fef3c7;
+            color: #92400e;
+            border: 1.5px solid #fcd34d;
+            {% endif %}
+        }
+
+        @media print {
+            body {
+                background: #ffffff;
+                padding: 0;
+            }
+            .toolbar {
+                display: none;
+            }
+            .receipt-sheet {
+                box-shadow: none;
+                border: 1px solid #94a3b8;
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="toolbar">
+        <button type="button" onclick="history.back()" class="btn btn-back">← Back to Portal</button>
+        <button type="button" onclick="window.print()" class="btn btn-print">Print / Save as PDF</button>
+    </div>
+
+    <div class="receipt-sheet">
+        <div class="receipt-header">
+            <div>
+                <div class="hostel-name">Shri Madhukant Amulakh Hostel</div>
+                <div class="hostel-sub">Official Digital Fee Acknowledgement Receipt</div>
+            </div>
+            <div class="receipt-badge">
+                <span>Payment Receipt</span>
+                <strong>{{ receipt.receipt_no }}</strong>
+            </div>
+        </div>
+
+        <div class="receipt-body">
+            <div class="meta-grid">
+                <div class="meta-item">
+                    <label>Student Name</label>
+                    <p>{{ receipt.student_name }}</p>
+                </div>
+                <div class="meta-item">
+                    <label>Student ID / Username</label>
+                    <p>{{ receipt.username }}</p>
+                </div>
+                <div class="meta-item">
+                    <label>Fee Category</label>
+                    <p>{{ receipt.category }}</p>
+                </div>
+                <div class="meta-item">
+                    <label>Receipt Date</label>
+                    <p>{{ receipt.paid_date }}</p>
+                </div>
+            </div>
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="amount-col">Amount (INR)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Total Billed Fee</td>
+                        <td class="amount-col">₹{{ receipt.total_amount }}</td>
+                    </tr>
+                    <tr>
+                        <td>Balance Due</td>
+                        <td class="amount-col">₹{{ receipt.due_amount }}</td>
+                    </tr>
+                    <tr class="total-row">
+                        <td>Amount Paid</td>
+                        <td class="amount-col">₹{{ receipt.paid_amount }}</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="receipt-footer">
+                <div>Computer-generated receipt from Hostel Management System.</div>
+                <div class="stamp">{{ receipt.status }}</div>
+            </div>
+        </div>
+    </div>
+
+</body>
+</html>

@@ -33,7 +33,7 @@ mess_feedback_collection = db["mess_feedback"]
 attendance_collection = db["attendance"]
 visitors_collection = db["visitors"]
 maintenance_collection = db["maintenance"]
-
+mess_fees_collection = db["mess_fees"]
 
 # Helper Functions
 def safe_day_sort(x):
@@ -238,6 +238,33 @@ def warden_dashboard():
         total_paid = sum(int(fee.get("paid_fee", 0) or 0) for fee in all_fees)
         total_due = sum(int(fee.get("due_fee", 0) or 0) for fee in all_fees)
 
+        # Monthly Mess Fees Summary for Warden Oversight
+        selected_month = request.args.get("month") or datetime.now().strftime("%Y-%m")
+        try:
+            month_label = datetime.strptime(selected_month, "%Y-%m").strftime("%B %Y")
+        except ValueError:
+            selected_month = datetime.now().strftime("%Y-%m")
+            month_label = datetime.now().strftime("%B %Y")
+
+        monthly_mess_fees = list(mess_fees_collection.find({"month": selected_month}).sort("student_name", 1))
+        mess_total_billed = sum(int(item.get("monthly_fee", 0)) for item in monthly_mess_fees)
+        mess_collected = sum(int(item.get("paid_amount", 0)) for item in monthly_mess_fees)
+        mess_pending = sum(int(item.get("due_amount", 0)) for item in monthly_mess_fees)
+        mess_paid_count = sum(1 for item in monthly_mess_fees if item.get("status") == "Paid")
+
+        today_date = datetime.now().strftime("%Y-%m-%d")
+        approved_leaves = [
+            {
+                "username": str(lv.get("username") or lv.get("student_username") or "").strip(),
+                "student_name": str(lv.get("student_name") or "").strip(),
+                "from_date": str(lv.get("from_date") or "").strip(),
+                "to_date": str(lv.get("to_date") or "").strip(),
+                "reason": str(lv.get("reason") or "Approved Leave").strip()
+            }
+            for lv in all_leaves
+            if lv.get("warden_status") == "Approved"
+        ]
+
         return render_template(
             "warden_dashboard.html",
             username=session["username"],
@@ -257,10 +284,95 @@ def warden_dashboard():
             total_due=total_due,
             room_labels=room_labels,
             room_occupied=room_occupied,
-            room_vacant=room_vacant
-        )
+            room_vacant=room_vacant,
+            selected_month = selected_month,
+            month_label = month_label,
+            monthly_mess_fees = monthly_mess_fees,
+            mess_total_billed = mess_total_billed,
+            mess_collected = mess_collected,
+            mess_pending = mess_pending,
+            mess_paid_count = mess_paid_count,
+            today_date = today_date,
+            approved_leaves = approved_leaves
+            )
+
 
     return redirect(url_for("portal_login", role_type="warden"))
+
+@app.route("/warden/students")
+def warden_students():
+    if session.get("role") != "warden":
+        return redirect(url_for("portal_login", role_type="warden"))
+
+    students = list(users_collection.find({"role": "student"}).sort("student_name", 1))
+    allocations = list(allocations_collection.find({}))
+    alloc_map = {a["username"]: a for a in allocations}
+
+    # Build room occupancy list (same structure used on the main dashboard)
+    raw_rooms = list(rooms_collection.find({}).sort("room_number", 1))
+    rooms = []
+    for r in raw_rooms:
+        r_no = str(r.get("room_number", ""))
+        cap = int(r.get("capacity", 0))
+        room_allocs = [a for a in allocations if str(a.get("room_no", "")) == r_no]
+        occ_list = [f"{a.get('username')} (Bed {a.get('bed_no')})" for a in room_allocs]
+        occ_count = len(room_allocs)
+        rooms.append({
+            "room_number": r_no,
+            "capacity": cap,
+            "occupants": occ_count,
+            "occupants_list": occ_list,
+            "vacancy": max(cap - occ_count, 0)
+        })
+
+    return render_template(
+        "warden_students.html",
+        username=session["username"],
+        students=students,
+        alloc_map=alloc_map,
+        rooms=rooms
+    )
+
+
+@app.route("/warden/finance")
+def warden_finance():
+    if session.get("role") != "warden":
+        return redirect(url_for("portal_login", role_type="warden"))
+
+    all_fees = list(fees_collection.find({}).sort("student_name", 1))
+    all_mess_menu = list(mess_menu_collection.find({}))
+    all_feedback = list(mess_feedback_collection.find({}).sort("_id", -1))
+    all_visitors = list(visitors_collection.find({}).sort("_id", -1))
+
+    # Monthly Mess Fees Summary
+    selected_month = request.args.get("month") or datetime.now().strftime("%Y-%m")
+    try:
+        month_label = datetime.strptime(selected_month, "%Y-%m").strftime("%B %Y")
+    except ValueError:
+        selected_month = datetime.now().strftime("%Y-%m")
+        month_label = datetime.now().strftime("%B %Y")
+
+    monthly_mess_fees = list(mess_fees_collection.find({"month": selected_month}).sort("student_name", 1))
+    mess_total_billed = sum(int(item.get("monthly_fee", 0)) for item in monthly_mess_fees)
+    mess_collected = sum(int(item.get("paid_amount", 0)) for item in monthly_mess_fees)
+    mess_pending = sum(int(item.get("due_amount", 0)) for item in monthly_mess_fees)
+    mess_paid_count = sum(1 for item in monthly_mess_fees if item.get("status") == "Paid")
+
+    return render_template(
+        "warden_finance.html",
+        username=session["username"],
+        all_fees=all_fees,
+        all_mess_menu=all_mess_menu,
+        all_feedback=all_feedback,
+        all_visitors=all_visitors,
+        selected_month=selected_month,
+        month_label=month_label,
+        monthly_mess_fees=monthly_mess_fees,
+        mess_total_billed=mess_total_billed,
+        mess_collected=mess_collected,
+        mess_pending=mess_pending,
+        mess_paid_count=mess_paid_count
+    )
 
 
 @app.route("/trustee-dashboard")
@@ -322,16 +434,109 @@ def trustee_dashboard():
 
 @app.route("/mess-dashboard")
 def mess_dashboard():
-    if session.get("role") == "mess":
-        mess_menu = sorted(list(mess_menu_collection.find({})), key=safe_day_sort)
-        all_feedback = list(mess_feedback_collection.find({}))
-        return render_template(
-            "mess_dashboard.html",
-            username=session["username"],
-            mess_menu=mess_menu,
-            all_feedback=all_feedback
+    if session.get("role") != "mess":
+        return redirect(url_for("portal_login", role_type="mess"))
+
+    # Default to current YYYY-MM or read from ?month=YYYY-MM
+    selected_month = request.args.get("month") or datetime.now().strftime("%Y-%m")
+    try:
+        month_label = datetime.strptime(selected_month, "%Y-%m").strftime("%B %Y")
+    except ValueError:
+        selected_month = datetime.now().strftime("%Y-%m")
+        month_label = datetime.now().strftime("%B %Y")
+
+    # Sort weekly menu safely without external helper dependencies
+    day_order = {
+        "Monday": 1, "Tuesday": 2, "Wednesday": 3,
+        "Thursday": 4, "Friday": 5, "Saturday": 6, "Sunday": 7
+    }
+    menu_list = sorted(
+        list(mess_menu_collection.find({})),
+        key=lambda m: day_order.get(m.get("day_name", ""), 99)
+    )
+
+    # Fetch from your actual mess_feedback_collection
+    feedback_list = list(mess_feedback_collection.find({}).sort("_id", -1))
+
+    # Fetch monthly mess fee records for the selected month
+    monthly_mess_fees = list(mess_fees_collection.find({"month": selected_month}).sort("student_name", 1))
+
+    mess_total_billed = sum(int(item.get("monthly_fee", 0)) for item in monthly_mess_fees)
+    mess_collected = sum(int(item.get("paid_amount", 0)) for item in monthly_mess_fees)
+    mess_pending = sum(int(item.get("due_amount", 0)) for item in monthly_mess_fees)
+    mess_paid_count = sum(1 for item in monthly_mess_fees if item.get("status") == "Paid")
+
+    return render_template(
+        "mess_dashboard.html",
+        username=session["username"],
+        mess_menu=menu_list,
+        all_mess_menu=menu_list,
+        feedbacks=feedback_list,
+        mess_feedback=feedback_list,
+        all_feedback=feedback_list,
+        selected_month=selected_month,
+        month_label=month_label,
+        monthly_mess_fees=monthly_mess_fees,
+        mess_total_billed=mess_total_billed,
+        mess_collected=mess_collected,
+        mess_pending=mess_pending,
+        mess_paid_count=mess_paid_count
+    )
+
+
+@app.route("/mess/generate-fees", methods=["POST"])
+def generate_monthly_mess_fees():
+    if session.get("role") != "mess":
+        return redirect(url_for("portal_login", role_type="mess"))
+
+    month = request.form.get("month") or datetime.now().strftime("%Y-%m")
+    rate = int(request.form.get("monthly_rate") or 3500)
+    month_label = datetime.strptime(month, "%Y-%m").strftime("%B %Y")
+
+    students = list(users_collection.find({"role": "student"}))
+    for stu in students:
+        username = stu["username"]
+        student_name = stu.get("student_name") or username
+
+        # Only insert if a record for this student & month does not exist yet
+        existing = mess_fees_collection.find_one({"username": username, "month": month})
+        if not existing:
+            mess_fees_collection.insert_one({
+                "username": username,
+                "student_name": student_name,
+                "month": month,
+                "month_label": month_label,
+                "monthly_fee": rate,
+                "paid_amount": 0,
+                "due_amount": rate,
+                "status": "Pending",
+                "updated_by": session.get("username")
+            })
+
+    return redirect(url_for("mess_dashboard", month=month) + "#mess-fees")
+
+
+@app.route("/mess/mark-fee-paid/<fee_id>", methods=["POST"])
+def mark_mess_fee_paid(fee_id):
+    if session.get("role") != "mess":
+        return redirect(url_for("portal_login", role_type="mess"))
+
+    record = mess_fees_collection.find_one({"_id": ObjectId(fee_id)})
+    if record:
+        full_amount = int(record.get("monthly_fee", 0))
+        mess_fees_collection.update_one(
+            {"_id": ObjectId(fee_id)},
+            {"$set": {
+                "paid_amount": full_amount,
+                "due_amount": 0,
+                "status": "Paid",
+                "paid_date": datetime.now().strftime("%d %b %Y"),
+                "updated_by": session.get("username")
+            }}
         )
-    return redirect(url_for("portal_login", role_type="mess"))
+        return redirect(url_for("mess_dashboard", month=record.get("month")) + "#mess-fees")
+
+    return redirect(url_for("mess_dashboard"))
 
 
 @app.route("/security-dashboard")
@@ -829,6 +1034,103 @@ def change_password():
     session["pw_msg"] = "Password updated successfully!"
     session["pw_type"] = "success"
     return redirect(url_for("student_dashboard") + "#account-security")
+
+@app.route("/receipt/<fee_type>/<fee_id>")
+def fee_receipt(fee_type, fee_id):
+    if "role" not in session:
+        return redirect(url_for("home"))
+
+    try:
+        oid = ObjectId(fee_id)
+    except Exception:
+        return "Invalid receipt ID", 404
+
+    if fee_type == "mess":
+        record = mess_fees_collection.find_one({"_id": oid})
+        if not record:
+            return "Receipt not found", 404
+        receipt_data = {
+            "receipt_no": f"MESS-{str(record['_id'])[-6:].upper()}",
+            "category": f"Monthly Mess Fee ({record.get('month_label', record.get('month', ''))})",
+            "student_name": record.get("student_name") or record.get("username", ""),
+            "username": record.get("username", ""),
+            "total_amount": int(record.get("monthly_fee", 0)),
+            "paid_amount": int(record.get("paid_amount", 0)),
+            "due_amount": int(record.get("due_amount", 0)),
+            "status": record.get("status", "Pending"),
+            "paid_date": record.get("paid_date") or datetime.now().strftime("%d %b %Y")
+        }
+    elif fee_type == "hostel":
+        record = fees_collection.find_one({"_id": oid})
+        if not record:
+            return "Receipt not found", 404
+        receipt_data = {
+            "receipt_no": f"HST-{str(record['_id'])[-6:].upper()}",
+            "category": "Annual Hostel Accommodation Fee",
+            "student_name": record.get("student_name") or record.get("username", ""),
+            "username": record.get("username", ""),
+            "total_amount": int(record.get("total_fee", 0)),
+            "paid_amount": int(record.get("paid_fee", 0)),
+            "due_amount": int(record.get("due_fee", 0)),
+            "status": record.get("status", "Pending"),
+            "paid_date": record.get("paid_date") or datetime.now().strftime("%d %b %Y")
+        }
+    else:
+        return "Invalid receipt type", 400
+
+    # Restrict students to viewing only their own receipts
+    if session.get("role") == "student" and session.get("username") != receipt_data["username"]:
+        return redirect(url_for("student_dashboard"))
+
+    return render_template("fee_receipt.html", receipt=receipt_data)
+
+@app.route("/pay-hostel-fee/<fee_id>", methods=["POST"])
+def pay_hostel_fee(fee_id):
+    if session.get("role") not in ("parent", "student", "warden"):
+        return redirect(url_for("home"))
+
+    try:
+        oid = ObjectId(fee_id)
+    except Exception:
+        return redirect(request.referrer or url_for("home"))
+
+    record = fees_collection.find_one({"_id": oid})
+    if not record:
+        return redirect(request.referrer or url_for("home"))
+
+    total_fee = int(record.get("total_fee", 0))
+    current_paid = int(record.get("paid_fee", 0))
+    current_due = int(record.get("due_fee", max(total_fee - current_paid, 0)))
+
+    if current_due <= 0:
+        return redirect(request.referrer or url_for("home"))
+
+    # Read custom installment amount or default to full remaining due
+    raw_amount = (request.form.get("pay_amount") or "").strip()
+    try:
+        pay_amount = int(raw_amount) if raw_amount else current_due
+    except ValueError:
+        pay_amount = current_due
+
+    # Clamp payment between ₹1 and current_due
+    pay_amount = max(1, min(pay_amount, current_due))
+
+    new_paid = current_paid + pay_amount
+    new_due = max(total_fee - new_paid, 0)
+    new_status = "Paid" if new_due == 0 else "Pending"
+
+    fees_collection.update_one(
+        {"_id": oid},
+        {"$set": {
+            "paid_fee": new_paid,
+            "due_fee": new_due,
+            "status": new_status,
+            "paid_date": datetime.now().strftime("%d %b %Y"),
+            "updated_by": session.get("username")
+        }}
+    )
+
+    return redirect(request.referrer or url_for("home"))
 
 @app.route("/logout")
 def logout():

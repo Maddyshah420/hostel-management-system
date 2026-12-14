@@ -679,6 +679,39 @@
                         </div>
                     </div>
                 </div>
+
+                <!-- Pay Remaining Fee & Printable Receipt Bar -->
+                <div style="margin-top: 20px; padding-top: 18px; border-top: 1px dashed #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;">
+                    {% if (fee_data.due_fee | default(0) | int) > 0 %}
+                    <form action="{{ url_for('pay_hostel_fee', fee_id=fee_data._id) }}" method="POST" style="display: flex; align-items: center; gap: 10px; flex-wrap: wrap;">
+                        <label style="margin: 0; font-size: 12px; font-weight: 700; color: #475569; text-transform: uppercase;">
+                            Pay Amount (₹):
+                        </label>
+                        <input
+                            type="number"
+                            name="pay_amount"
+                            value="{{ fee_data.due_fee }}"
+                            min="1"
+                            max="{{ fee_data.due_fee }}"
+                            required
+                            style="width: 150px; padding: 9px 12px; border: 1.5px solid #cbd5e1; border-radius: 9px; font-size: 14px; font-weight: 700; color: #0f172a;"
+                        >
+                        <button type="submit" style="padding: 10px 18px; background: linear-gradient(135deg, #059669 0%, #047857 100%); color: #ffffff; border: none; border-radius: 9px; font-size: 13.5px; font-weight: 600; cursor: pointer;">
+                            Pay Due Fee Now
+                        </button>
+                    </form>
+                    {% else %}
+                    <span style="color: #059669; font-weight: 700; font-size: 14px;">
+                        ✓ All hostel fees cleared for {{ fee_data.student_name }}.
+                    </span>
+                    {% endif %}
+
+                    {% if (fee_data.paid_fee | default(0) | int) > 0 and fee_data._id is defined %}
+                    <a href="{{ url_for('fee_receipt', fee_type='hostel', fee_id=fee_data._id) }}" target="_blank" style="padding: 9px 15px; background: #0f172a; color: #ffffff; border-radius: 9px; font-size: 13px; font-weight: 600; text-decoration: none;">
+                        Print / Save Fee Receipt ↗
+                    </a>
+                    {% endif %}
+                </div>
             {% else %}
                 <p class="empty-state">No fee record found.</p>
             {% endif %}
